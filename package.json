@@ -48,7 +48,7 @@
   "devDependencies": {
     "@fontsource/press-start-2p": "^5.2.7",
     "concurrently": "^9.1.2",
-    "electron": "^35.1.2",
+    "electron": "^45.5.0",
     "electron-builder": "^25.1.8",
     "javascript-obfuscator": "^4.1.1",
     "jsdom": "^29.1.1",
