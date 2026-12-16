@@ -135,17 +135,67 @@ export function normalizeCustomAccentHex(raw) {
 }
 
 function applyCustomAccentVars(html, _config) {
-  // CraftUI 1.0: custom accent removed
   html.style.removeProperty('--blip-accent');
   html.style.removeProperty('--blip-glass-border');
   html.style.removeProperty('--blip-caret');
   delete html.dataset.accentCustom;
 }
 
+let autoThemeMql = null;
+let autoThemeHandler = null;
+
+const THEME_TOKENS = {
+  dark: {
+    '--blip-bg': '#0a0a0a',
+    '--blip-text': '#e0e0e0',
+    '--blip-muted': '#333333',
+    '--blip-accent': '#00ffc8',
+    '--blip-on-accent': '#0a0a0a',
+    '--blip-danger': '#ff3366',
+    '--blip-glass': 'rgba(20, 20, 20, 0.7)',
+    '--blip-glass-border': '#00ffc8',
+    '--blip-chat-incoming': 'rgba(20, 20, 20, 0.9)',
+    '--blip-toast-bg': 'rgba(20, 20, 20, 0.92)',
+    '--blip-input-bg': 'rgba(0, 0, 0, 0.25)',
+    '--blip-caret': '#00ffc8',
+    '--blip-bg-layer-opacity': '0.55',
+  },
+  light: {
+    '--blip-bg': '#f4f0e8',
+    '--blip-text': '#1c1914',
+    '--blip-muted': '#8a8278',
+    '--blip-accent': '#0f766e',
+    '--blip-on-accent': '#f4f0e8',
+    '--blip-danger': '#c2410c',
+    '--blip-glass': 'rgba(255, 255, 255, 0.82)',
+    '--blip-glass-border': '#0f766e',
+    '--blip-chat-incoming': 'rgba(255, 255, 255, 0.92)',
+    '--blip-toast-bg': 'rgba(255, 252, 248, 0.96)',
+    '--blip-input-bg': 'rgba(255, 255, 255, 0.7)',
+    '--blip-caret': '#0f766e',
+    '--blip-bg-layer-opacity': '0.4',
+  },
+};
+
+function paintThemeTokens(html, effective) {
+  const tokens = THEME_TOKENS[effective] || THEME_TOKENS.dark;
+  for (const [key, value] of Object.entries(tokens)) {
+    html.style.setProperty(key, value);
+  }
+  html.style.colorScheme = effective;
+  html.style.background = tokens['--blip-bg'];
+  document.body.style.background = tokens['--blip-bg'];
+  document.body.style.color = tokens['--blip-text'];
+  const root = document.getElementById('app') || document.getElementById('root');
+  if (root) {
+    root.style.background = tokens['--blip-bg'];
+    root.style.color = tokens['--blip-text'];
+  }
+}
+
 export function applyAppearance(config) {
   const html = document.documentElement;
-  const mode = normalizeThemeMode(config?.themeMode, config?.themeId);
-  // CraftUI 1.0: fixed accent + no custom backgrounds
+  const mode = normalizeThemeMode(config?.themeMode || config?.theme, config?.themeId);
   const accent = DEFAULT_ACCENT;
   const bg = DEFAULT_BG;
   const effective = resolveEffectiveTheme(mode);
@@ -158,10 +208,8 @@ export function applyAppearance(config) {
   html.dataset.uiSkin = skin;
   delete html.dataset.callWindow;
   html.dataset.reactiveBg = '0';
-  html.style.removeProperty('--blip-accent');
-  html.style.removeProperty('--blip-glass-border');
-  html.style.removeProperty('--blip-caret');
   delete html.dataset.accentCustom;
+  paintThemeTokens(html, effective);
   syncReducedMotion(config);
   syncUiMotionFlag(config);
   applyUiPreferences({
@@ -170,6 +218,29 @@ export function applyAppearance(config) {
     chatFontScale: 1,
     uiDensity: 'comfortable',
   });
+
+  if (autoThemeMql && autoThemeHandler) {
+    try {
+      autoThemeMql.removeEventListener('change', autoThemeHandler);
+    } catch {
+      autoThemeMql.removeListener?.(autoThemeHandler);
+    }
+    autoThemeMql = null;
+    autoThemeHandler = null;
+  }
+  if (mode === 'auto' && window.matchMedia) {
+    autoThemeMql = window.matchMedia('(prefers-color-scheme: dark)');
+    autoThemeHandler = () => {
+      const next = resolveEffectiveTheme('auto');
+      html.dataset.theme = next;
+      paintThemeTokens(html, next);
+    };
+    try {
+      autoThemeMql.addEventListener('change', autoThemeHandler);
+    } catch {
+      autoThemeMql.addListener?.(autoThemeHandler);
+    }
+  }
 }
 
 function clampScale(n, min, max, fallback = 1) {
@@ -216,7 +287,6 @@ export function syncReducedMotion(config) {
   html.dataset.reducedMotion = reduce ? '1' : '0';
 }
 
-/** Interface chrome motion — separate from background reduceMotion. */
 export function syncUiMotionFlag(config) {
   const html = document.documentElement;
   const osReduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
