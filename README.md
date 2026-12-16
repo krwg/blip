@@ -8,7 +8,7 @@
 [![Downloads](https://img.shields.io/github/downloads/krwg/blip/total?style=for-the-badge&labelColor=0a0a0a&color=00ffc8&logo=github)](https://github.com/krwg/blip/releases)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?style=for-the-badge&logo=tauri&logoColor=white&labelColor=0a0a0a)](https://tauri.app/)
 [![Rust](https://img.shields.io/badge/Rust-stable-dea584?style=for-the-badge&logo=rust&logoColor=white&labelColor=0a0a0a)](https://www.rust-lang.org/)
-[![License](https://img.shields.io/badge/License-GPLv3-00ffc8?style=for-the-badge&labelColor=0a0a0a)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-00ffc8?style=for-the-badge&labelColor=0a0a0a)](LICENSE)
 [![P2P](https://img.shields.io/badge/P2P-LAN%20%2F%20VPN-00ffc8?style=for-the-badge&labelColor=0a0a0a)]()
 
 [**Site**](https://krwg.github.io/blip/) · [**Issues**](https://github.com/krwg/blip/issues) · [**Releases**](https://github.com/krwg/blip/releases)
@@ -46,4 +46,4 @@ npm run tauri:build
 
 ## License
 
-[GPL-3.0](LICENSE)
+[MIT](LICENSE)

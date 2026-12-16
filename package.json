@@ -12,7 +12,7 @@
     "type": "git",
     "url": "https://github.com/krwg/blip.git"
   },
-  "license": "GPL-3.0-only",
+  "license": "MIT",
   "engines": {
     "node": ">=20"
   },
