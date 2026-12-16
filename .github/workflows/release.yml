@@ -8,29 +8,105 @@ on:
 permissions:
   contents: write
 
+env:
+  NODE_VERSION: "22"
+
 jobs:
   windows:
+    name: Windows ${{ matrix.arch }}
     runs-on: windows-latest
     defaults:
       run:
         working-directory: ui
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            arch: x64
+          - target: i686-pc-windows-msvc
+            arch: x86
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: ui/package-lock.json
+
       - name: Install frontend
         run: npm ci
-      - name: Build Tauri (NSIS)
-        run: npm run tauri:build
-      - name: Upload artifacts
-        uses: softprops/action-gh-release@v3
+
+      - name: Build Tauri (NSIS + MSI)
+        run: npm run tauri -- build --target ${{ matrix.target }} --bundles nsis,msi
+
+      - name: Upload Windows artifacts
+        uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
+          name: BLIP ${{ github.ref_name }} — Rust
+          prerelease: true
+          fail_on_unmatched_files: false
           files: |
+            ui/src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            ui/src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
             ui/src-tauri/target/release/bundle/nsis/*.exe
             ui/src-tauri/target/release/bundle/msi/*.msi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: ui
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Intel (macOS 12+ via minimumSystemVersion)
+          - target: x86_64-apple-darwin
+            arch: x64
+            runner: macos-13
+          # Apple Silicon
+          - target: aarch64-apple-darwin
+            arch: aarch64
+            runner: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install frontend
+        run: npm ci
+
+      - name: Build Tauri (app + DMG)
+        run: npm run tauri -- build --target ${{ matrix.target }} --bundles app,dmg
+
+      - name: Upload macOS artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: BLIP ${{ github.ref_name }} — Rust
+          prerelease: true
+          fail_on_unmatched_files: false
+          files: |
+            ui/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            ui/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
+            ui/src-tauri/target/release/bundle/dmg/*.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,6 +1,6 @@
 [package]
 name = "blip"
-version = "3.0.0"
+version = "3.0.0-beta.1"
 description = "P2P LAN messenger — Tauri + Rust"
 authors = ["krwg"]
 edition = "2021"

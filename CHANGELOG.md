@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release **version numbers** track [`app-metadata.json`](app-metadata.json) (synced into `package.json` on build).
 
+## [3.0.0-beta.1] — Rust — 2026-12-17
+
+**Pre-release (beta).** Codename **Rust**. Desktop shell is **Tauri 2 + Rust mesh** (Electron host removed from the shipping path).
+
+### Added
+
+- **Tauri host** — NestUI/CraftUI on Vite + React; Rust UDP discovery, mDNS, encrypted TCP mesh.
+- **1:1 calls** — call window + WebRTC signalling over mesh (`call-offer` / answer / ICE / hangup).
+- **DM messaging** — text, typing, reactions, edit/pin, file chunks over TCP allowlist.
+- **Installers** — Windows NSIS/MSI (x64 + x86), macOS DMG (Intel + Apple Silicon, min **12.0**). Locked WiX `upgradeCode` to avoid MSI upgrade collisions.
+
+### Notes
+
+- Group calls / BEACON / SteamLAN remain incomplete on the Tauri path.
+- Replaces the older Forge `v3.0.0-beta.1` tag content with this Rust build.
+
 ## [3.0.0-beta] — Spark — Unreleased
 
-**Pre-release (beta).** Codename **Spark**. Notes: [`docs/release-notes-v3.0.0-beta-github.md`](docs/release-notes-v3.0.0-beta-github.md).
+**Pre-release (beta).** Codename **Spark** (Electron-era notes retained for history).
 
 ### Added
 
