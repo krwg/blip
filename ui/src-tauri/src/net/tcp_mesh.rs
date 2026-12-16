@@ -1,10 +1,11 @@
-use crate::config::BlipConfig;
+use crate::config::{save_config, BlipConfig};
 use crate::net::framing::{encode_json_line, LineCodec};
 use crate::peer::PeerRuntime;
 use futures::{SinkExt, StreamExt};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::net::{TcpListener, TcpStream};
@@ -23,6 +24,7 @@ struct InflightDial {
 
 pub struct TcpMesh {
     cfg: Arc<RwLock<BlipConfig>>,
+    app_data: PathBuf,
     outbound: Arc<RwLock<HashMap<u8, PeerTx>>>,
     ready: Arc<Mutex<HashMap<u8, Arc<Notify>>>>,
     inflight: Arc<Mutex<HashMap<u8, InflightDial>>>,
@@ -30,14 +32,39 @@ pub struct TcpMesh {
 }
 
 impl TcpMesh {
-    pub fn new(cfg: Arc<RwLock<BlipConfig>>) -> Self {
+    pub fn new(cfg: Arc<RwLock<BlipConfig>>, app_data: PathBuf) -> Self {
         let (inbound_tx, _) = broadcast::channel(256);
         Self {
             cfg,
+            app_data,
             outbound: Arc::new(RwLock::new(HashMap::new())),
             ready: Arc::new(Mutex::new(HashMap::new())),
             inflight: Arc::new(Mutex::new(HashMap::new())),
             inbound_tx,
+        }
+    }
+
+    async fn remember_peer_key(&self, peer_id: u8, mesh_public_key: Option<&str>) {
+        let Some(pk) = mesh_public_key.filter(|s| !s.is_empty()) else {
+            return;
+        };
+        let snapshot = {
+            let mut cfg = self.cfg.write().await;
+            let key = peer_id.to_string();
+            let changed = cfg.known_peer_keys.get(&key).map(String::as_str) != Some(pk);
+            if changed {
+                cfg.known_peer_keys.insert(key, pk.to_string());
+            }
+            if changed {
+                Some(cfg.clone())
+            } else {
+                None
+            }
+        };
+        if let Some(cfg) = snapshot {
+            if let Err(e) = save_config(&self.app_data, &cfg) {
+                tracing::warn!("failed to persist peer key for {peer_id}: {e}");
+            }
         }
     }
 
@@ -306,6 +333,8 @@ impl TcpMesh {
                     }
                     peer_id = Some(id);
                     self.register_session(id, tx.clone()).await;
+                    let pk = v.get("meshPublicKey").and_then(|x| x.as_str());
+                    self.remember_peer_key(id, pk).await;
                     if ty == "mesh-handshake" {
                         let ack = serde_json::json!({
                             "type": "mesh-handshake-ack",
@@ -318,6 +347,12 @@ impl TcpMesh {
                             let _ = tx.send(line);
                         }
                     }
+                    // Surface handshake to UI for trust/diagnostics (LAN TOFU).
+                    let mut evt = v.clone();
+                    if let Some(obj) = evt.as_object_mut() {
+                        obj.insert("remoteAddr".into(), serde_json::json!(addr.to_string()));
+                    }
+                    let _ = self.inbound_tx.send(evt);
                 }
                 continue;
             }
@@ -332,6 +367,12 @@ impl TcpMesh {
 
             if !is_allowed_type(ty) {
                 continue;
+            }
+
+            if let Some(id) = peer_id {
+                if self.cfg.read().await.blocked_peer_ids.contains(&id) {
+                    continue;
+                }
             }
 
             let mut msg = v;
@@ -391,7 +432,15 @@ mod tests {
         c.blip_id = id;
         c.tcp_port = tcp;
         c.display_name = format!("Peer{id}");
+        c.mesh_public_key = Some(format!("pk-{id}"));
+        c.mesh_private_key = Some(format!("sk-{id}"));
         Arc::new(RwLock::new(c))
+    }
+
+    fn mesh_with(id: u8, tcp: u16) -> Arc<TcpMesh> {
+        let dir = std::env::temp_dir().join(format!("blip-mesh-test-{id}-{tcp}"));
+        let _ = std::fs::create_dir_all(&dir);
+        Arc::new(TcpMesh::new(cfg_with(id, tcp), dir))
     }
 
     fn peer(id: u8, port: u16) -> PeerRuntime {
@@ -423,8 +472,8 @@ mod tests {
     async fn dial_waits_until_session_then_ping_roundtrip() {
         let port_a = 43111;
         let port_b = 43112;
-        let mesh_a = Arc::new(TcpMesh::new(cfg_with(1, port_a)));
-        let mesh_b = Arc::new(TcpMesh::new(cfg_with(2, port_b)));
+        let mesh_a = mesh_with(1, port_a);
+        let mesh_b = mesh_with(2, port_b);
 
         tokio::spawn(mesh_a.clone().run_listener());
         tokio::spawn(mesh_b.clone().run_listener());
@@ -469,8 +518,8 @@ mod tests {
     async fn concurrent_ensure_session_coalesces() {
         let port_a = 43121;
         let port_b = 43122;
-        let mesh_a = Arc::new(TcpMesh::new(cfg_with(3, port_a)));
-        let mesh_b = Arc::new(TcpMesh::new(cfg_with(4, port_b)));
+        let mesh_a = mesh_with(3, port_a);
+        let mesh_b = mesh_with(4, port_b);
         tokio::spawn(mesh_a.clone().run_listener());
         tokio::spawn(mesh_b.clone().run_listener());
         tokio::time::sleep(Duration::from_millis(80)).await;
@@ -484,5 +533,72 @@ mod tests {
         rb.expect("b");
         rc.expect("c");
         assert!(mesh_a.has_session(4).await);
+    }
+
+    #[tokio::test]
+    async fn handshake_tofu_and_message_roundtrip() {
+        let port_a = 43131;
+        let port_b = 43132;
+        let mesh_a = mesh_with(5, port_a);
+        let mesh_b = mesh_with(6, port_b);
+        tokio::spawn(mesh_a.clone().run_listener());
+        tokio::spawn(mesh_b.clone().run_listener());
+        tokio::time::sleep(Duration::from_millis(80)).await;
+
+        let mut sub_b = mesh_b.subscribe();
+        mesh_a
+            .clone()
+            .ensure_session(peer(6, port_b))
+            .await
+            .expect("session");
+
+        // Wait until B remembers A's public key from handshake.
+        tokio::time::timeout(Duration::from_secs(3), async {
+            loop {
+                if mesh_b
+                    .cfg
+                    .read()
+                    .await
+                    .known_peer_keys
+                    .get("5")
+                    .map(String::as_str)
+                    == Some("pk-5")
+                {
+                    break;
+                }
+                let _ = sub_b.recv().await;
+            }
+        })
+        .await
+        .expect("tofu key");
+
+        mesh_a
+            .clone()
+            .ensure_and_send(
+                peer(6, port_b),
+                serde_json::json!({
+                    "type": "message",
+                    "from": 5,
+                    "to": 6,
+                    "id": "msg-1",
+                    "text": "hello-mesh",
+                }),
+            )
+            .await
+            .expect("send");
+
+        let msg = tokio::time::timeout(Duration::from_secs(3), async {
+            loop {
+                let v = sub_b.recv().await.expect("recv");
+                if v.get("type").and_then(|t| t.as_str()) == Some("message") {
+                    break v;
+                }
+            }
+        })
+        .await
+        .expect("message delivered");
+
+        assert_eq!(msg.get("text").and_then(|x| x.as_str()), Some("hello-mesh"));
+        assert_eq!(msg.get("id").and_then(|x| x.as_str()), Some("msg-1"));
     }
 }

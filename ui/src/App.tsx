@@ -9,6 +9,7 @@ type SettingsTab =
   | "appearance"
   | "network"
   | "sound"
+  | "system"
   | "about";
 
 type ChatMsg = {
@@ -18,6 +19,7 @@ type ChatMsg = {
   text: string;
   ts: number;
   me: boolean;
+  receipt?: "sent" | "delivered";
 };
 
 const CHAT_KEY = "blip_chat_v1";
@@ -48,6 +50,8 @@ export default function App() {
   );
   const [diag, setDiag] = useState<Record<string, unknown> | null>(null);
   const [netStatus, setNetStatus] = useState<string>("");
+  const [typingPeer, setTypingPeer] = useState<number | null>(null);
+  const [blockDraft, setBlockDraft] = useState("");
 
   const lang: Lang = config?.language === "ru" ? "ru" : "en";
 
@@ -93,6 +97,30 @@ export default function App() {
           });
           if (nav !== "chat") setNav("chat");
           setActivePeer((cur) => cur ?? from);
+          setTypingPeer((cur) => (cur === from ? null : cur));
+          void blip.sendTcpMessage({
+            type: "receipt",
+            to: from,
+            id,
+            status: "delivered",
+          });
+        }
+        if (type === "receipt") {
+          const id = String(msg.id ?? "");
+          setMsgs((prev) => {
+            const next = prev.map((m) =>
+              m.id === id && m.me ? { ...m, receipt: "delivered" as const } : m,
+            );
+            saveChat(next);
+            return next;
+          });
+        }
+        if (type === "typing") {
+          const from = Number(msg.from);
+          setTypingPeer(from);
+          window.setTimeout(() => {
+            setTypingPeer((cur) => (cur === from ? null : cur));
+          }, 2500);
         }
         if (type === "ping") {
           const from = Number(msg.from);
@@ -149,6 +177,7 @@ export default function App() {
       text,
       ts: Date.now(),
       me: true,
+      receipt: "sent",
     };
     setMsgs((prev) => {
       const next = [...prev, row];
@@ -156,6 +185,28 @@ export default function App() {
       return next;
     });
     setDraft("");
+  };
+
+  const onDraftChange = (value: string) => {
+    setDraft(value);
+    if (activePeer == null || !value.trim()) return;
+    void blip.sendTcpMessage({ type: "typing", to: activePeer });
+  };
+
+  const toggleBlocked = async (id: number) => {
+    if (!config) return;
+    const blocked = config.blockedPeerIds.includes(id)
+      ? config.blockedPeerIds.filter((x) => x !== id)
+      : [...config.blockedPeerIds, id];
+    await saveCfg({ ...config, blockedPeerIds: blocked });
+  };
+
+  const toggleTrusted = async (id: number) => {
+    if (!config) return;
+    const trusted = config.trustedPeerIds.includes(id)
+      ? config.trustedPeerIds.filter((x) => x !== id)
+      : [...config.trustedPeerIds, id];
+    await saveCfg({ ...config, trustedPeerIds: trusted });
   };
 
   const openCall = async () => {
@@ -320,14 +371,24 @@ export default function App() {
                       {thread.map((m) => (
                         <div key={m.id} className={`bubble ${m.me ? "me" : ""}`}>
                           {m.text}
+                          {m.me && (
+                            <span className="muted" style={{ marginLeft: 8, fontSize: 11 }}>
+                              {m.receipt === "delivered" ? "✓✓" : "✓"}
+                            </span>
+                          )}
                         </div>
                       ))}
+                      {typingPeer === activePeer && (
+                        <div className="muted" style={{ padding: "4px 8px", fontSize: 12 }}>
+                          {t(lang, "typing")}
+                        </div>
+                      )}
                     </div>
                     <div className="composer">
                       <input
                         value={draft}
                         placeholder={t(lang, "placeholder")}
-                        onChange={(e) => setDraft(e.target.value)}
+                        onChange={(e) => onDraftChange(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") void send();
                         }}
@@ -352,6 +413,7 @@ export default function App() {
                     "appearance",
                     "network",
                     "sound",
+                    "system",
                     "about",
                   ] as SettingsTab[]
                 ).map((tab) => (
@@ -434,10 +496,75 @@ export default function App() {
               )}
 
               {settingsTab === "privacy" && (
-                <p className="muted">
-                  Blocked: [{config.blockedPeerIds.join(", ")}] · Trusted: [
-                  {config.trustedPeerIds.join(", ")}]
-                </p>
+                <>
+                  <p className="muted">
+                    Blocked: [{config.blockedPeerIds.join(", ")}] · Trusted: [
+                    {config.trustedPeerIds.join(", ")}]
+                  </p>
+                  <div className="field">
+                    <label>Peer ID</label>
+                    <input
+                      value={blockDraft}
+                      placeholder="1–64"
+                      onChange={(e) => setBlockDraft(e.target.value)}
+                    />
+                  </div>
+                  <div className="actions">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = Number(blockDraft);
+                        if (id >= 1 && id <= 64) void toggleBlocked(id);
+                      }}
+                    >
+                      {t(lang, "blockPeer")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = Number(blockDraft);
+                        if (id >= 1 && id <= 64) void toggleTrusted(id);
+                      }}
+                    >
+                      {t(lang, "trustPeer")}
+                    </button>
+                    {activePeer != null && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void toggleBlocked(activePeer)}
+                        >
+                          {config.blockedPeerIds.includes(activePeer)
+                            ? t(lang, "unblock")
+                            : `${t(lang, "blockPeer")} #${activePeer}`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleTrusted(activePeer)}
+                        >
+                          {config.trustedPeerIds.includes(activePeer)
+                            ? t(lang, "untrust")
+                            : `${t(lang, "trustPeer")} #${activePeer}`}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    style={{ marginTop: 16 }}
+                    onClick={() => {
+                      void (async () => {
+                        const fresh = await blip.factoryReset();
+                        setConfig(fresh);
+                        setMsgs([]);
+                        saveChat([]);
+                        setNetStatus("factory reset done");
+                      })();
+                    }}
+                  >
+                    {t(lang, "factoryReset")}
+                  </button>
+                </>
               )}
 
               {settingsTab === "appearance" && (
@@ -523,6 +650,34 @@ export default function App() {
                       ))}
                     </select>
                   </div>
+                  <button type="button" onClick={() => void saveCfg(config)}>
+                    {t(lang, "save")}
+                  </button>
+                </>
+              )}
+
+              {settingsTab === "system" && (
+                <>
+                  <label className="field" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input
+                      type="checkbox"
+                      checked={config.closeToTray}
+                      onChange={(e) =>
+                        setConfig({ ...config, closeToTray: e.target.checked })
+                      }
+                    />
+                    {t(lang, "closeToTray")}
+                  </label>
+                  <label className="field" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input
+                      type="checkbox"
+                      checked={config.launchAtLogin}
+                      onChange={(e) =>
+                        setConfig({ ...config, launchAtLogin: e.target.checked })
+                      }
+                    />
+                    {t(lang, "launchAtLogin")}
+                  </label>
                   <button type="button" onClick={() => void saveCfg(config)}>
                     {t(lang, "save")}
                   </button>

@@ -23,7 +23,7 @@ impl AppState {
         let _ = save_config(&app_data, &cfg);
         let config = Arc::new(RwLock::new(cfg));
         let discovery = Arc::new(Discovery::new(config.clone()));
-        let mesh = Arc::new(TcpMesh::new(config.clone()));
+        let mesh = Arc::new(TcpMesh::new(config.clone(), app_data.clone()));
         Self {
             app_data,
             config,
