@@ -82,4 +82,19 @@ WebRTC media stays in the webview; signalling rides Rust TCP.
 
 - Author: `krwg` only
 - Never add `Co-authored-by: Cursor <cursoragent@cursor.com>`
-- Work branch: `tauri/3.0.0-rust` → PR into `main`
+- Work branch: `tauri/3.0.0-rust` → PR into `main` (thin MVP cutover may land on `main` directly)
+
+## Shipped building blocks (fast path)
+
+| Item | Status |
+|------|--------|
+| Tauri 2 + Vite React TS under `ui/` | Done (#164) |
+| Windows CI `tauri.yml` (tsc + cargo check) | Done (#165) |
+| Commit policy documented here + CONTRIBUTING | Done (#166) |
+| `blip-config.json` in app data | Done (#178) |
+| Nav: Peers / Chat / Settings only | Done (#183) |
+| Typed `ui/src/api/blip.ts` (replaces `window.blip`) | Done (#184) |
+| TCP line framing | Done (#174) |
+| UDP + mDNS discovery | Done (#172, #173) |
+
+Daily dev: `cd ui && npm ci && npm run tauri:dev`

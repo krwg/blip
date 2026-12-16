@@ -1,7 +1,26 @@
-# Tauri + React + Typescript
+# BLIP UI — Tauri 2 + React + Rust
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+This is the **primary** BLIP desktop app for 3.0.0 Rust.
 
-## Recommended IDE Setup
+## Dev
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```bash
+npm ci
+npm run tauri:dev
+```
+
+## Build (Windows NSIS/MSI)
+
+```bash
+npm run tauri:build
+```
+
+## Layout
+
+| Path | Role |
+|------|------|
+| `src/` | React + TypeScript frontend |
+| `src/api/blip.ts` | Typed Tauri invoke/listen API |
+| `src-tauri/` | Rust backend (discovery, TCP mesh, config, files) |
+
+See [`../docs/TAURI-MIGRATION.md`](../docs/TAURI-MIGRATION.md) for keep/cut matrix and TCP allowlist.
