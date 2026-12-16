@@ -17,6 +17,7 @@ pub async fn get_config(state: State<'_, AppState>) -> Result<BlipConfig, String
 
 #[tauri::command]
 pub async fn save_config_cmd(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     mut config: BlipConfig,
 ) -> Result<BlipConfig, String> {
@@ -26,6 +27,16 @@ pub async fn save_config_cmd(
     }
     save_config(&state.app_data, &config)?;
     *state.config.write().await = config.clone();
+    // Keep OS autostart in sync with Settings → System.
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        let launcher = app.autolaunch();
+        let _ = if config.launch_at_login {
+            launcher.enable()
+        } else {
+            launcher.disable()
+        };
+    }
     Ok(config)
 }
 
@@ -202,8 +213,13 @@ pub fn window_maximize(window: Window) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn window_close(window: Window) -> Result<(), String> {
-    window.close().map_err(|e| e.to_string())
+pub fn window_close(window: Window, state: State<'_, AppState>) -> Result<(), String> {
+    let close_to_tray = state.config.blocking_read().close_to_tray;
+    if close_to_tray && window.label() == "main" {
+        window.hide().map_err(|e| e.to_string())
+    } else {
+        window.close().map_err(|e| e.to_string())
+    }
 }
 
 #[tauri::command]

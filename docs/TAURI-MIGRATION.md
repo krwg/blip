@@ -52,16 +52,16 @@ Framing: `\n`-delimited JSON (same product shape; crypto may be simplified vs El
 | `ui/` | Vite + React + TS frontend |
 | `ui/src-tauri/` | Tauri 2 Rust backend |
 | `docs/TAURI-MIGRATION.md` | This map |
-| `main/`, `preload.cjs`, `electron-builder.yml`, Electron scripts | **Deleted at P12 cutover** |
+| Electron `main/`, `renderer/`, `preload.cjs`, builder scripts | **Deleted (P12 cutover)** |
 
-## Electron paths that die at cutover
+## Electron paths removed at cutover
 
-- `main/` (entire Electron main process)
-- `preload.cjs`, `shared/preload-api.d.ts` (Electron bridge)
-- `renderer/` (legacy vanilla UI — replaced by `ui/src`)
-- `electron-builder.yml`, `scripts/run-electron-builder.mjs`, `scripts/electron-dev*.mjs`, `scripts/after-pack.cjs`, `scripts/obfuscate-after-pack.cjs`, `scripts/publish-mac.mjs`
-- Root Electron `package.json` scripts/deps (`electron`, `electron-builder`, `electron-updater`, `steamworks.js`, …) — replaced by `ui/package.json` + Cargo
-- Vite multi-page Electron entries (`call-window.html`, `group-call-window.html` under old root)
+- `main/` (Electron main process) — **removed**
+- `preload.cjs`, `shared/` (Electron bridge / legacy shared) — **removed**
+- `renderer/` (legacy vanilla UI) — **removed**
+- `electron-builder.yml`, `scripts/*` Electron pack/dev helpers — **removed**
+- Root Electron deps — replaced by thin root `package.json` → `ui/` + Cargo
+- Legacy Vite multi-page Electron entries — **removed**
 
 ## Architecture (target)
 
