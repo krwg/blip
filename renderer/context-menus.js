@@ -1,8 +1,3 @@
-/**
- * Peer and group right-click context menus.
- * @see https://github.com/krwg/blip/issues/58
- */
-
 import { t } from './i18n.js';
 import { groupDisplayName, getGroup, saveGroup, getVoiceChannels } from './groups.js';
 import { leaveGroup } from './groups-wire.js';
@@ -14,22 +9,6 @@ import { openGroupCreateDialog } from './group-create-dialog.js';
 import { openConfirmDialog } from './confirm-dialog.js';
 import { showAppToast } from './toasts.js';
 
-/**
- * @param {object} deps
- * @param {() => object} deps.getState
- * @param {() => object} deps.getApi
- * @param {(id: unknown) => object|undefined} deps.findPeerByBlipId
- * @param {(id: unknown) => number|null} deps.normalizeBlipId
- * @param {(view: string, opts?: object) => void} deps.renderView
- * @param {(groupId: number) => void} deps.openGroupChat
- * @param {(groupId: number) => void} deps.closeGroupChatUi
- * @param {(peerOrId: unknown) => void|Promise<void>} deps.openPeerProfileFromUi
- * @param {(peerId: number) => void|Promise<void>} deps.openChat
- * @param {(peerId: number, video?: boolean) => void} deps.openCallOutgoing
- * @param {(peer: object) => void|Promise<void>} deps.promptMeshLabel
- * @param {(peer: object) => void|Promise<void>} deps.runPeerPing
- * @param {(memberIds: number[], name?: string) => Promise<object|null>} deps.createGroupFromUi
- */
 export function createContextMenus(deps) {
   const {
     getState,
@@ -77,13 +56,32 @@ export function createContextMenus(deps) {
     };
   }
 
+  function placeMenu(menu, e) {
+    document.body.appendChild(menu);
+    const pad = 8;
+    const rect = menu.getBoundingClientRect();
+    let left = e.clientX;
+    let top = e.clientY;
+    if (left + rect.width > window.innerWidth - pad) {
+      left = Math.max(pad, window.innerWidth - rect.width - pad);
+    }
+    if (top + rect.height > window.innerHeight - pad) {
+      top = Math.max(pad, window.innerHeight - rect.height - pad);
+    }
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  function bindCloseSoon(menu) {
+    const close = () => menu.remove();
+    setTimeout(() => document.addEventListener('click', close, { once: true }), 0);
+  }
+
   function showGroupContextMenu(e, group) {
     const state = getState();
     const api = getApi();
     const menu = document.createElement('div');
     menu.className = 'context-menu glass';
-    menu.style.left = `${e.clientX}px`;
-    menu.style.top = `${e.clientY}px`;
 
     function bindItem(btn, handler) {
       btn.addEventListener('mousedown', (ev) => ev.stopPropagation());
@@ -160,8 +158,8 @@ export function createContextMenus(deps) {
     menu.appendChild(renameItem);
     menu.appendChild(callItem);
     menu.appendChild(leaveItem);
-    document.body.appendChild(menu);
-    setTimeout(() => document.addEventListener('click', () => menu.remove(), { once: true }), 0);
+    placeMenu(menu, e);
+    bindCloseSoon(menu);
   }
 
   function showPeerContextMenu(e, peerOrId, options = {}) {
@@ -170,8 +168,6 @@ export function createContextMenus(deps) {
     const peer = peerForContextMenu(peerOrId);
     const menu = document.createElement('div');
     menu.className = 'context-menu glass';
-    menu.style.left = `${e.clientX}px`;
-    menu.style.top = `${e.clientY}px`;
 
     function bindItem(btn, handler) {
       btn.addEventListener('mousedown', (ev) => ev.stopPropagation());
@@ -278,17 +274,146 @@ export function createContextMenus(deps) {
     menu.appendChild(groupItem);
     menu.appendChild(favItem);
     menu.appendChild(blockItem);
-    document.body.appendChild(menu);
+    placeMenu(menu, e);
+    bindCloseSoon(menu);
+  }
 
-    const close = () => menu.remove();
-    setTimeout(() => {
-      document.addEventListener('click', close, { once: true });
-    }, 0);
+  function showViewContextMenu(e) {
+    if (e.target.closest('.context-menu')) return;
+    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+
+    const state = getState();
+    const api = getApi();
+    document.querySelectorAll('.context-menu').forEach((el) => el.remove());
+    const menu = document.createElement('div');
+    menu.className = 'context-menu glass';
+
+    function add(label, handler, disabled = false) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.disabled = !!disabled;
+      btn.addEventListener('mousedown', (ev) => ev.stopPropagation());
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        menu.remove();
+        handler();
+      });
+      menu.appendChild(btn);
+    }
+
+    function sep() {
+      const el = document.createElement('div');
+      el.className = 'context-menu__sep';
+      menu.appendChild(el);
+    }
+
+    add('Dial', () => renderView('dial'));
+    add('Peers', () => renderView('peers'));
+    add('Chat', () => renderView('chat'));
+    add('Settings', () => {
+      state.settingsSection = null;
+      renderView('settings');
+    });
+
+    if (state.view === 'dial') {
+      sep();
+      add('Copy my ID', () => {
+        void navigator.clipboard.writeText(String(state.config?.blipId ?? ''));
+        showAppToast({ title: t('settings.copy_id'), durationMs: 2500 });
+      });
+      add('Change ID', () => renderView('grid'));
+      add('Open peers', () => renderView('peers'));
+    }
+
+    if (state.view === 'peers') {
+      sep();
+      add('Refresh peers', () => renderView('peers'));
+      add('New group', () => {
+        void (async () => {
+          const result = await openGroupCreateDialog({
+            selfId: state.config?.blipId,
+            peers: state.peers || [],
+          });
+          if (!result) return;
+          const g = await createGroupFromUi(
+            api,
+            state.config,
+            result.memberIds,
+            result.name,
+          );
+          if (g) openGroupChat(g.id);
+        })();
+      });
+      add('Dial', () => renderView('dial'));
+    }
+
+    if (state.view === 'chat') {
+      sep();
+      if (state.activePeer) {
+        add('Close chat', () => {
+          state.activePeer = null;
+          state.activeGroup = null;
+          renderView('chat');
+        });
+        add('Peer profile', () => openPeerProfileFromUi(state.activePeer));
+        add('Call', () => openCallOutgoing(state.activePeer, false));
+      } else if (state.activeGroup) {
+        add('Close group', () => {
+          state.activeGroup = null;
+          renderView('chat');
+        });
+      } else {
+        add('Open dial', () => renderView('dial'));
+        add('Open peers', () => renderView('peers'));
+      }
+    }
+
+    if (state.view === 'settings') {
+      sep();
+      add('Profile', () => {
+        state.settingsSection = 'profile';
+        renderView('settings');
+      });
+      add('Appearance', () => {
+        state.settingsSection = 'appearance';
+        renderView('settings');
+      });
+      add('Network', () => {
+        state.settingsSection = 'network';
+        renderView('settings');
+      });
+      add('Sound', () => {
+        state.settingsSection = 'sound';
+        renderView('settings');
+      });
+      add('Settings home', () => {
+        state.settingsSection = null;
+        renderView('settings');
+      });
+    }
+
+    if (state.view === 'profile') {
+      sep();
+      add('Back to peers', () => renderView('peers'));
+      add('Message', () => {
+        if (state.profilePeerId != null) openChat(state.profilePeerId);
+      });
+    }
+
+    if (state.view === 'grid') {
+      sep();
+      add('Cancel', () => renderView('dial'));
+    }
+
+    placeMenu(menu, e);
+    bindCloseSoon(menu);
   }
 
   return {
     peerForContextMenu,
     showGroupContextMenu,
     showPeerContextMenu,
+    showViewContextMenu,
   };
 }
