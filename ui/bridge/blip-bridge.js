@@ -175,8 +175,13 @@ const blipApi = {
   },
 
   getConfig: async () => mergeConfig(await invoke("get_config")),
-  saveConfig: async (config) =>
-    mergeConfig(await invoke("save_config_cmd", { config: toRustConfig(config) })),
+  saveConfig: async (patch) => {
+    const cur = mergeConfig(await invoke("get_config"));
+    const merged = mergeConfig({ ...cur, ...(patch || {}) });
+    return mergeConfig(
+      await invoke("save_config_cmd", { config: toRustConfig(merged) }),
+    );
+  },
   factoryReset: async () => {
     const config = mergeConfig(await invoke("factory_reset_cmd"));
     return { ok: true, config };

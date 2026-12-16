@@ -737,115 +737,38 @@ function ensureChatView(peerId) {
 function renderDialView() {
   const wrap = document.createElement('div');
   wrap.className = 'view dial-view';
-
-  const center = document.createElement('div');
-  center.className = 'dial-center';
-
-  const title = document.createElement('h2');
-  title.className = 'section-title dial-title';
-  title.dataset.i18n = 'dial.title';
-  title.textContent = t('dial.title');
-
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.className = 'input dial-input';
-  input.maxLength = 2;
-  input.placeholder = t('dial.placeholder');
-  input.dataset.i18nPlaceholder = 'dial.placeholder';
-  input.inputMode = 'numeric';
-
-  const actions = document.createElement('div');
-  actions.className = 'dial-actions';
-
-  const msgBtn = document.createElement('button');
-  msgBtn.type = 'button';
-  msgBtn.className = 'btn btn-accent';
-  msgBtn.dataset.i18n = 'dial.message';
-  msgBtn.textContent = t('dial.message');
-
-  const callBtn = document.createElement('button');
-  callBtn.type = 'button';
-  callBtn.className = 'btn btn-accent';
-  callBtn.dataset.i18n = 'dial.call';
-  callBtn.textContent = t('dial.call');
-
-  const dialError = document.createElement('p');
-  dialError.className = 'hint dial-error hidden';
-  dialError.dataset.i18n = 'dial.invalid_id';
-  dialError.textContent = t('dial.invalid_id');
-
-  function resolvePeerId() {
-    const raw = input.value.trim();
-    if (!raw) return null;
-    const n = Number(raw);
-    if (!Number.isFinite(n) || n < 1 || n > 64) return 'invalid';
-    return n;
-  }
-
-  function showDialError() {
-    dialError.classList.remove('hidden');
-  }
-
-  function hideDialError() {
-    dialError.classList.add('hidden');
-  }
-
-  input.addEventListener('input', () => {
-    input.value = input.value.replace(/\D/g, '').slice(0, 2);
-    if (input.value.length >= 2) {
-      const r = resolvePeerId();
-      if (r === 'invalid') showDialError();
-      else hideDialError();
-    } else {
-      hideDialError();
-    }
-  });
-
-  function findPeer(id) {
-    return state.peers.find((p) => p.blipId === id && p.online);
-  }
-
-  msgBtn.addEventListener('click', () => {
-    const id = resolvePeerId();
-    if (id === 'invalid') {
-      showDialError();
-      return;
-    }
-    if (!id) return;
-    hideDialError();
-    if (!findPeer(id)) {
-      showSignalLost(wrap);
-      return;
-    }
-    openChat(id);
-  });
-
-  callBtn.addEventListener('click', () => {
-    const id = resolvePeerId();
-    if (id === 'invalid') {
-      showDialError();
-      return;
-    }
-    if (!id) return;
-    hideDialError();
-    if (!findPeer(id)) {
-      showSignalLost(wrap);
-      return;
-    }
-    openCallOutgoing(id, false);
-  });
-
-  actions.appendChild(msgBtn);
-  actions.appendChild(callBtn);
-  const dialBody = document.createElement('div');
-  dialBody.className = 'dial-body';
-  dialBody.appendChild(input);
-  dialBody.appendChild(dialError);
-  dialBody.appendChild(actions);
-
-  center.appendChild(title);
-  center.appendChild(dialBody);
-  wrap.appendChild(center);
+  const host = document.createElement('div');
+  host.className = 'craft-react-root';
+  wrap.appendChild(host);
+  let unmount = () => {};
+  void import('../ui/src/craft/DialView.tsx')
+    .then(({ mountDialView }) => {
+      unmount = mountDialView(host, {
+        selfId: Number(state.config?.blipId) || 1,
+        onlineCount: state.peers.filter((p) => p.online).length,
+        onMessage: (id) => {
+          const peer = state.peers.find((p) => p.blipId === id && p.online);
+          if (!peer) {
+            showSignalLost(wrap);
+            return;
+          }
+          void openChat(id);
+        },
+        onCall: (id) => {
+          const peer = state.peers.find((p) => p.blipId === id && p.online);
+          if (!peer) {
+            showSignalLost(wrap);
+            return;
+          }
+          openCallOutgoing(id, false);
+        },
+      });
+    })
+    .catch((err) => {
+      console.error('[dial] React mount failed', err);
+      host.textContent = 'Failed to load Dial';
+    });
+  wrap._viewCleanup = () => unmount();
   return wrap;
 }
 
@@ -1504,6 +1427,48 @@ function appendSettingsPanelHeader(frag, labelKey, hintKey) {
   frag.appendChild(hintKey ? buildPanelTitleRow(labelKey, hintKey) : buildPanelTitleRow(labelKey));
 }
 
+function buildReactSettingsPanel(section) {
+  const frag = document.createElement('div');
+  frag.className = 'settings-react-host';
+  const mount = document.createElement('div');
+  mount.className = 'craft-react-root';
+  frag.appendChild(mount);
+
+  let alive = true;
+  let unmount = () => {};
+  const ctx = {
+    config: { ...(state.config || {}) },
+    saveConfig: async (patch) => {
+      state.config = await api.saveConfig(patch);
+      return state.config;
+    },
+    refresh: () => {
+      if (state.view === 'settings') renderView('settings');
+    },
+  };
+
+  void import('../ui/src/craft/settingsRegistry.tsx')
+    .then(({ mountSettingsSection, REACT_SETTINGS_SECTIONS }) => {
+      if (!alive) return;
+      if (!REACT_SETTINGS_SECTIONS.includes(section)) {
+        mount.textContent = `No React panel for ${section}`;
+        return;
+      }
+      const u = mountSettingsSection(section, mount, ctx);
+      unmount = typeof u === 'function' ? u : () => {};
+    })
+    .catch((err) => {
+      console.error('[settings] React panel failed', section, err);
+      if (alive) mount.textContent = `Failed to load ${section}`;
+    });
+
+  frag._settingsCleanup = () => {
+    alive = false;
+    unmount();
+  };
+  return frag;
+}
+
 function renderSettingsMainPanel() {
   runSettingsPanelCleanup();
   if (state.settingsSection == null) {
@@ -1517,53 +1482,9 @@ function renderSettingsMainPanel() {
     settingsPanelCleanup = null;
     return buildSettingsPlaceholderPanel();
   }
-  let frag;
-  switch (section) {
-    case 'profile':
-      frag = buildSettingsProfilePanel();
-      break;
-    case 'achievements':
-      frag = buildSettingsAchievementsPanel(state, api);
-      break;
-    case 'notifications':
-      frag = buildSettingsNotificationsPanel();
-      break;
-    case 'privacy':
-      frag = buildSettingsPrivacyPanel();
-      break;
-    case 'sound':
-      frag = buildSettingsSoundPanel();
-      break;
-    case 'shortcuts':
-      frag = buildSettingsShortcutsPanel();
-      break;
-    case 'call':
-      frag = buildSettingsCallPanel();
-      break;
-    case 'transfer':
-      frag = buildSettingsTransferPanel();
-      break;
-    case 'appearance':
-      frag = buildAppearancePanelWithTitle();
-      break;
-    case 'network':
-      frag = buildSettingsNetworkPanel();
-      break;
-    case 'system':
-      frag = buildSettingsSystemPanel();
-      break;
-    case 'updates':
-      frag = buildSettingsUpdatesPanel();
-      break;
-    case 'developer':
-      frag = buildSettingsDeveloperPanel();
-      break;
-    case 'about':
-      frag = buildSettingsAboutPanel();
-      break;
-    default:
-      return buildSettingsPlaceholderPanel();
-  }
+
+  // CraftUI settings panels are React (ui/src/craft); vanilla builders retired.
+  const frag = buildReactSettingsPanel(section);
   attachSettingsPanelCleanup(frag);
   settingsPanelCleanup = frag._settingsCleanup || null;
   return frag;
@@ -1600,18 +1521,51 @@ function renderSettingsNavAside() {
 function renderSettingsView() {
   const wrap = document.createElement('div');
   wrap.className = 'view settings-view';
+  const host = document.createElement('div');
+  host.className = 'craft-react-root craft-react-root--settings';
+  wrap.appendChild(host);
 
-  const shell = document.createElement('div');
-  shell.className = 'settings-shell';
+  let alive = true;
+  let unmount = () => {};
 
-  const aside = renderSettingsNavAside();
-  const main = document.createElement('div');
-  main.className = 'settings-shell__main';
-  main.appendChild(renderSettingsMainPanel());
+  const paint = () => {
+    if (!alive) return;
+    const ctx = {
+      config: { ...(state.config || {}) },
+      saveConfig: async (patch) => {
+        state.config = await api.saveConfig(patch);
+        return state.config;
+      },
+      refresh: () => {
+        if (state.view === 'settings') paint();
+      },
+    };
+    void import('../ui/src/craft/SettingsShell.tsx')
+      .then(({ mountSettingsShell }) => {
+        if (!alive) return;
+        unmount = mountSettingsShell(host, {
+          ctx,
+          section: state.settingsSection,
+          allowedIds: getSettingsSectionIds(),
+          onSectionChange: (id) => {
+            state.settingsSection = id;
+            paint();
+            updateNavActive();
+          },
+        });
+      })
+      .catch((err) => {
+        console.error('[settings] shell mount failed', err);
+        if (alive) host.textContent = 'Failed to load Settings';
+      });
+  };
+  paint();
 
-  shell.appendChild(aside);
-  shell.appendChild(main);
-  wrap.appendChild(shell);
+  wrap._settingsCleanup = () => {
+    alive = false;
+    unmount();
+    runSettingsPanelCleanup();
+  };
   return wrap;
 }
 
@@ -1631,39 +1585,40 @@ function showGridView(isChange = false) {
   ensureMainContent(true);
   mainContent.innerHTML = '';
   const prevId = state.config.blipId;
+  const host = document.createElement('div');
+  host.className = 'craft-react-root craft-react-root--grid';
+  mainContent.appendChild(host);
 
-  gridComponent = createIdGrid({
-    occupiedIds: state.occupiedIds.filter((id) => id !== prevId),
-    selectedId: prevId,
-    onSelect: async (id, confirmed) => {
-      if (!confirmed) {
-        gridComponent.setSelected(id);
-        return;
-      }
-
-      const conflict = await window.blip.checkIdConflict(id);
-      if (conflict.taken) {
-        showError(t('error.id_taken'), t('error.id_taken_hint'));
-        return;
-      }
-
-      state.config.blipId = id;
-      await api.saveConfig({ blipId: id });
-      gridComponent.setSelected(id);
-
-      setTimeout(() => {
-        if (isChange) {
-          state.settingsSection = 'profile';
-          renderView('settings');
-        } else {
-          render();
-        }
-      }, 400);
-    },
-  });
-
-  mainContent.appendChild(gridComponent.el);
-  applyI18n(mainContent);
+  let unmount = () => {};
+  void import('../ui/src/craft/GridView.tsx')
+    .then(({ mountGridView }) => {
+      unmount = mountGridView(host, {
+        occupiedIds: state.occupiedIds.filter((id) => id !== prevId),
+        selectedId: prevId || 1,
+        onConfirm: async (id) => {
+          const conflict = await window.blip.checkIdConflict(id);
+          if (conflict?.conflict || conflict?.taken) {
+            showError(t('error.id_taken'), t('error.id_taken_hint'));
+            return;
+          }
+          state.config.blipId = id;
+          await api.saveConfig({ blipId: id });
+          setTimeout(() => {
+            if (isChange) {
+              state.settingsSection = 'profile';
+              renderView('settings');
+            } else {
+              render();
+            }
+          }, 200);
+        },
+      });
+      gridComponent = { el: host, setSelected: () => {}, destroy: () => unmount() };
+    })
+    .catch((err) => {
+      console.error('[grid] React mount failed', err);
+      host.textContent = 'Failed to load ID grid';
+    });
 }
 
 function showError(title, hint) {
@@ -1679,6 +1634,9 @@ function mountMainContentView(el, { cleanupProfile = false } = {}) {
   const current = mainContent.firstElementChild;
   if (current === el && el.isConnected) return;
   if (state.view === 'settings') runSettingsPanelCleanup();
+  const prev = mainContent.firstElementChild;
+  if (typeof prev?._settingsCleanup === 'function') prev._settingsCleanup();
+  if (typeof prev?._viewCleanup === 'function') prev._viewCleanup();
   if (cleanupProfile) clearProfileNavigationState();
   mainContent.replaceChildren(el);
   applyI18n(mainContent);
@@ -1756,9 +1714,38 @@ function renderView(viewName, options = {}) {
     case 'dial':
       view = renderDialView();
       break;
-    case 'peers':
-      view = peersView.renderPeersView();
+    case 'peers': {
+      const wrap = document.createElement('div');
+      wrap.className = 'view peers-view';
+      const host = document.createElement('div');
+      host.className = 'craft-react-root';
+      wrap.appendChild(host);
+      let unPeers = () => {};
+      void import('../ui/src/craft/PeersView.tsx')
+        .then(({ mountPeersView }) => {
+          unPeers = mountPeersView(host, {
+            onMessage: (id) => void openChat(id),
+            onDial: async (id) => {
+              try {
+                await window.blip.dialPeer(id);
+                showAppToast({ title: `Dialed #${id}`, durationMs: 2500 });
+              } catch (err) {
+                showAppToast({
+                  title: err?.message || 'Dial failed',
+                  durationMs: 4000,
+                });
+              }
+            },
+          });
+        })
+        .catch((err) => {
+          console.error('[peers] React mount failed', err);
+          host.textContent = 'Failed to load Peers';
+        });
+      wrap._viewCleanup = () => unPeers();
+      view = wrap;
       break;
+    }
     case 'settings':
       view = renderSettingsView();
       break;
