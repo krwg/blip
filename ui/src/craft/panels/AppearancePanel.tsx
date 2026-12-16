@@ -28,7 +28,7 @@ const CHROME = [
 
 export function AppearancePanel({ ctx }: { ctx: CraftPanelCtx }) {
   const [cfg, setCfg] = useState(ctx.config);
-  const theme = String(cfg.themeMode || cfg.theme || "dark");
+  const theme = String(cfg.theme || cfg.themeMode || "dark");
   const skin = cfg.uiSkin === "nest" ? "nest" : "pixel";
   const chrome = String(cfg.windowControlStyle || "auto");
   const glass = Math.round((Number(cfg.nestGlassStrength) || 1) * 100);

@@ -195,7 +195,7 @@ function paintThemeTokens(html, effective) {
 
 export function applyAppearance(config) {
   const html = document.documentElement;
-  const mode = normalizeThemeMode(config?.themeMode || config?.theme, config?.themeId);
+  const mode = normalizeThemeMode(config?.theme || config?.themeMode, config?.themeId);
   const accent = DEFAULT_ACCENT;
   const bg = DEFAULT_BG;
   const effective = resolveEffectiveTheme(mode);
