@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import process from "node:process";
 
@@ -6,15 +7,16 @@ const host = process.env.TAURI_DEV_HOST;
 const repoRoot = resolve(__dirname, "..");
 const rendererRoot = resolve(repoRoot, "renderer");
 
-// Serve the NestUI renderer (not the thin React scaffold) under Tauri.
-export default defineConfig(() => ({
-  root: rendererRoot,
+// React host (ui/) mounts CraftUI from ../renderer via blip-bridge → Rust.
+export default defineConfig(async () => ({
+  root: __dirname,
   publicDir: false,
   clearScreen: false,
   plugins: [
+    react(),
     {
       name: "blip-bridge",
-      resolveId(id) {
+      resolveId(id: string) {
         if (id === "/blip-bridge.js" || id === "blip-bridge.js") {
           return resolve(__dirname, "bridge/blip-bridge.js");
         }
@@ -22,7 +24,6 @@ export default defineConfig(() => ({
       },
     },
   ],
-  // node_modules live in ui/; Vite root is renderer/
   cacheDir: resolve(__dirname, "node_modules/.vite"),
   resolve: {
     alias: {
@@ -38,6 +39,8 @@ export default defineConfig(() => ({
       jspdf: resolve(__dirname, "node_modules/jspdf"),
       marked: resolve(__dirname, "node_modules/marked"),
       dompurify: resolve(__dirname, "node_modules/dompurify"),
+      "@craft": rendererRoot,
+      "@shared": resolve(repoRoot, "shared"),
     },
   },
   build: {
@@ -45,7 +48,7 @@ export default defineConfig(() => ({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(rendererRoot, "index.html"),
+        main: resolve(__dirname, "index.html"),
         call: resolve(rendererRoot, "call-window.html"),
       },
     },
@@ -65,7 +68,7 @@ export default defineConfig(() => ({
         }
       : undefined,
     watch: {
-      ignored: ["**/src-tauri/**", "**/ui/src/**"],
+      ignored: ["**/src-tauri/**"],
     },
   },
 }));

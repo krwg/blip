@@ -54,7 +54,8 @@ function showBootError(message, { title, hint } = {}) {
   root.replaceChildren(box);
 }
 
-async function boot() {
+/** Boot CraftUI against window.blip (used by React CraftHost and legacy entry). */
+export async function bootCraftUI() {
   if (!window.blip) {
     const lang = localStorage.getItem('blip_lang') || 'en';
     setLang(lang);
@@ -62,8 +63,9 @@ async function boot() {
     return;
   }
   const config = await window.blip.getConfig();
-  const lang = config.language || localStorage.getItem('blip_lang') || 'en';
-  setLang(lang);
+  // CraftUI 1.0: English only for now
+  setLang('en');
+  localStorage.setItem('blip_lang', 'en');
 
   const bootState = { config };
   await syncPremiumTierWithHost(bootState);
@@ -86,7 +88,11 @@ async function boot() {
     e.preventDefault();
   });
 
-  const { peers, occupiedIds } = await window.blip.getPeers();
+  const peerPayload = await window.blip.getPeers();
+  const peers = peerPayload?.peers ?? peerPayload ?? [];
+  const occupiedIds =
+    peerPayload?.occupiedIds ??
+    (Array.isArray(peers) ? peers.map((p) => p.blipId).filter(Boolean) : []);
   updatePeers({ peers, occupiedIds });
 
   window.blip.onPeersUpdated((data) => updatePeers(data));
@@ -101,14 +107,18 @@ async function boot() {
   });
 }
 
-boot().catch((err) => {
-  console.error(err);
-  try {
-    const lang = localStorage.getItem('blip_lang') || 'en';
-    setLang(lang);
-  } catch {
-    /* ignore */
-  }
-  const code = formatBlipErrorCode(err?.blipCode != null ? err : BlipErrorCode.BOOT_INIT_FAILED);
-  showBootError(`${err?.message || String(err)} (${code})`);
-});
+function autoBootIfLegacyEntry() {
+  if (document.documentElement.dataset.reactHost === '1') return;
+  bootCraftUI().catch((err) => {
+    console.error(err);
+    try {
+      setLang(localStorage.getItem('blip_lang') || 'en');
+    } catch {
+      /* ignore */
+    }
+    const code = formatBlipErrorCode(err?.blipCode != null ? err : BlipErrorCode.BOOT_INIT_FAILED);
+    showBootError(`${err?.message || String(err)} (${code})`);
+  });
+}
+
+autoBootIfLegacyEntry();

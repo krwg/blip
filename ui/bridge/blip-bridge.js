@@ -41,7 +41,10 @@ const ELECTRON_DEFAULTS = {
   uiSoundsVolume: 0.7,
   videoVolume: 1,
   uiSoundPack: "signal",
-  uiMelodyPack: "mesh",
+  uiMelodyPack: "nest",
+  typingSoundEnabled: false,
+  uiSkin: "pixel",
+  windowControlStyle: "auto",
   audioInputDeviceId: "",
   audioOutputDeviceId: "",
   globalShortcutsEnabled: true,
@@ -101,6 +104,15 @@ function mergeConfig(raw) {
   if (cfg.presenceText && !cfg.customStatus) cfg.customStatus = cfg.presenceText;
   if (cfg.customStatus && !cfg.presenceText) cfg.presenceText = cfg.customStatus;
   if (cfg.blipId == null || cfg.blipId < 1 || cfg.blipId > 64) cfg.blipId = 1;
+  // CraftUI 1.0 host defaults
+  cfg.language = "en";
+  cfg.typingSoundEnabled = false;
+  cfg.animatedBgId = "none";
+  cfg.accentCustomHex = "";
+  cfg.reactiveBackground = false;
+  if (cfg.uiSoundPack !== "signal" && cfg.uiSoundPack !== "nest") cfg.uiSoundPack = "signal";
+  if (cfg.uiMelodyPack !== "nest") cfg.uiMelodyPack = "nest";
+  if (cfg.uiSkin !== "nest") cfg.uiSkin = "pixel";
   return cfg;
 }
 
@@ -131,11 +143,12 @@ function toRustConfig(config) {
     launchAtLogin: !!c.launchAtLogin,
     globalShortcutsEnabled: c.globalShortcutsEnabled !== false,
     uiSoundsEnabled: c.uiSoundsEnabled !== false,
-    uiSoundPack: c.uiSoundPack || "signal",
-    uiMelodyPack: c.uiMelodyPack || "mesh",
-    animatedBgId: c.animatedBgId || "none",
-    language: c.language || "en",
+    uiSoundPack: c.uiSoundPack === "nest" ? "nest" : "signal",
+    uiMelodyPack: "nest",
+    animatedBgId: "none",
+    language: "en",
     displayName: c.displayName || "Anonymous",
+    accentCustomHex: null,
   };
 }
 
