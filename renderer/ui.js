@@ -41,7 +41,6 @@ import { getVoiceChannels } from './groups.js';
 import { getVoiceChannelRoster } from './voice-channel-roster.js';
 import { logPeerEvent, logDiscoveryEmit } from './network-log.js';
 import { createMessageId } from './message-id.js';
-import { showSignalLost } from './call.js';
 import {
   createAvatarElement,
   regenerateAvatar,
@@ -51,8 +50,6 @@ import {
 } from './avatar.js';
 import { createTrustedAvatarElement } from './trust-ui.js';
 import { isDeveloperMode } from './dev-mode.js';
-import { buildSettingsAboutPanel as buildAboutPanelView } from './settings-panels/about.js';
-import { buildSettingsDeveloperPanel as buildDeveloperPanelView } from './settings-panels/developer.js';
 import { openAvatarCropDialog } from './avatar-crop-dialog.js';
 import {
   sounds,
@@ -74,32 +71,13 @@ import {
   refreshTransferHubI18n,
 } from './file-transfer-hub.js';
 import {
-  buildThemedSelect,
-  fillSettingsDropdown,
-  buildSettingsField,
-  buildSettingsFieldWithHint,
-  buildPanelTitleRow,
-  buildSectionSubtitleRow,
   buildSettingsLabelRow,
-  createPixelToggle,
   createPixelHintIcon,
   copyTextToClipboard,
-  createSettingsListPanel,
 } from './settings-ui.js';
 import { appendMeshPlusBadgeToNameRow } from './mesh-plus.js';
 import { recordCallStarted, recordFileSent, recordPeersOnline, setAchievementConfigProvider } from './session-stats.js';
-import { buildSettingsAchievementsPanel } from './achievements-settings-panel.js';
 import { syncAchievements } from './achievements-tracker.js';
-import { buildAppearanceSection } from './settings-panels/appearance.js';
-import { buildSettingsNotificationsPanel as buildNotificationsPanelView } from './settings-panels/notifications.js';
-import { buildSettingsTransferPanel as buildTransferPanelView } from './settings-panels/transfer.js';
-import { buildSettingsPrivacyPanel as buildPrivacyPanelView } from './settings-panels/privacy.js';
-import { buildSettingsSoundPanel as buildSoundPanelView } from './settings-panels/sound.js';
-import { buildSettingsCallPanel as buildCallPanelView } from './settings-panels/call.js';
-import { buildSettingsSystemPanel as buildSystemPanelView } from './settings-panels/system.js';
-import { buildSettingsNetworkPanel as buildNetworkPanelView } from './settings-panels/network.js';
-import { buildSettingsShortcutsPanel as buildShortcutsPanelView } from './settings-panels/shortcuts.js';
-import { buildSettingsUpdatesPanel as buildUpdatesPanelView } from './settings-panels/updates.js';
 import {
   startClipboardSync,
   stopClipboardSync,
@@ -120,7 +98,6 @@ import {
   resetRendererMemoryStores,
 } from './factory-reset-local.js';
 import { createPeerProfileView } from './peer-profile-view.js';
-import { buildSettingsProfilePanel as buildSettingsProfilePanelView } from './settings-profile-panel.js';
 import { renderSettingsNavAside as renderSettingsNavGroups } from './settings-nav.js';
 import {
   getPeerProfileGifDisplayUrl,
@@ -246,6 +223,7 @@ const closeGroupChatUiRef = { fn: (_groupId) => {} };
 let peerForContextMenu = () => ({ blipId: 0 });
 let showGroupContextMenu = () => {};
 let showPeerContextMenu = () => {};
+let showViewContextMenu = (_e) => {};
 
 const viewRouter = createViewRouter({
   getState: () => state,
@@ -742,11 +720,14 @@ function renderDialView() {
     .then(({ mountDialView }) => {
       unmount = mountDialView(wrap, {
         selfId: Number(state.config?.blipId) || 1,
-        onlineCount: state.peers.filter((p) => p.online).length,
         onMessage: (id) => {
           const peer = state.peers.find((p) => p.blipId === id && p.online);
           if (!peer) {
-            showSignalLost(wrap);
+            showAppToast({
+              title: t('dial.peer_offline'),
+              variant: 'danger',
+              durationMs: 4500,
+            });
             return;
           }
           void openChat(id);
@@ -754,7 +735,11 @@ function renderDialView() {
         onCall: (id) => {
           const peer = state.peers.find((p) => p.blipId === id && p.online);
           if (!peer) {
-            showSignalLost(wrap);
+            showAppToast({
+              title: t('dial.peer_offline'),
+              variant: 'danger',
+              durationMs: 4500,
+            });
             return;
           }
           openCallOutgoing(id, false);
@@ -823,6 +808,7 @@ function getPeerProfileHooks(peer) {
   peerForContextMenu,
   showGroupContextMenu,
   showPeerContextMenu,
+  showViewContextMenu,
 } = createContextMenus({
   getState: () => state,
   getApi: () => api,
@@ -1041,26 +1027,51 @@ function buildAvatarSettingsSection() {
   return block;
 }
 
-function buildAppearancePanelWithTitle() {
-  const wrap = document.createElement('div');
-  wrap.className = 'settings-panel';
-  appendSettingsPanelHeader(wrap, 'settings.section_appearance');
-  wrap.appendChild(
-    buildAppearanceSection({
-      getState: () => state,
-      saveConfig: (patch) => api.saveConfig(patch),
-    }),
-  );
-  return wrap;
-}
-
 function applySoundPrefsFromConfig(cfg = state.config) {
   setSoundPrefs({
     enabled: cfg?.uiSoundsEnabled !== false && cfg?.doNotDisturb !== true,
     volume: typeof cfg?.uiSoundsVolume === 'number' ? cfg.uiSoundsVolume : 1,
-    soundPack: cfg?.uiSoundPack,
-    melodyPack: cfg?.uiMelodyPack,
+    notifyVolume: typeof cfg?.notifySoundsVolume === 'number' ? cfg.notifySoundsVolume : 1,
+    callVolume: typeof cfg?.callSoundsVolume === 'number' ? cfg.callSoundsVolume : 1,
+    soundPack: 'signal',
+    melodyPack: 'nest',
   });
+}
+
+function rebuildTitleBar() {
+  const oldBar = rootEl?.querySelector('.title-bar');
+  const nextBar = createTitleBar();
+  if (oldBar && nextBar) oldBar.replaceWith(nextBar);
+}
+
+/** Apply config side-effects after a settings save (titlebar, skin, sounds). */
+function applyConfigSideEffects(prev, next) {
+  if (!next) return;
+  if (
+    prev?.displayName !== next.displayName ||
+    prev?.blipId !== next.blipId ||
+    prev?.windowControlStyle !== next.windowControlStyle
+  ) {
+    rebuildTitleBar();
+  }
+  if (
+    prev?.uiSkin !== next.uiSkin ||
+    prev?.themeMode !== next.themeMode ||
+    prev?.theme !== next.theme ||
+    prev?.uiMotion !== next.uiMotion ||
+    prev?.reduceMotion !== next.reduceMotion ||
+    prev?.nestGlassStrength !== next.nestGlassStrength ||
+    prev?.nestRadiusScale !== next.nestRadiusScale
+  ) {
+    applyAppearance(next);
+  }
+  if (
+    JSON.stringify(prev?.blockedPeerIds || []) !==
+    JSON.stringify(next?.blockedPeerIds || [])
+  ) {
+    applyTrustFromConfig(next);
+  }
+  applySoundPrefsFromConfig(next);
 }
 
 const {
@@ -1085,13 +1096,24 @@ export async function toggleDoNotDisturb() {
   applySoundPrefsFromConfig(state.config);
   if (state.view === 'settings') renderView('settings');
   showAppToast({
-    title: next ? t('settings.notifications_dnd') : t('toast.dnd_off_title'),
-    body: next ? t('settings.notifications_dnd_hint') : t('toast.dnd_off_body'),
+    title: next ? t('toast.dnd_on_title') : t('toast.dnd_off_title'),
+    body: next ? t('toast.dnd_on_body') : t('toast.dnd_off_body'),
     durationMs: 3500,
   });
 }
 
 function setupGlobalShortcuts() {
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.context-menu')) {
+      e.preventDefault();
+      return;
+    }
+    if (e.defaultPrevented) return;
+    if (e.target.closest('.peer-row, .peer-card, .group-row, .chat-peer-row')) return;
+    e.preventDefault();
+    showViewContextMenu(e);
+  });
+
   document.addEventListener('keydown', (e) => {
     if (!state.config?.blipId) return;
     const tag = e.target?.tagName;
@@ -1117,6 +1139,12 @@ function setupGlobalShortcuts() {
       e.preventDefault();
       state.settingsSection = null;
       renderView('settings');
+      return;
+    }
+
+    if (e.ctrlKey && (e.key === 'd' || e.key === 'D') && !e.altKey && !e.metaKey && !typing) {
+      e.preventDefault();
+      void toggleDoNotDisturb();
       return;
     }
 
@@ -1178,106 +1206,6 @@ function refreshSettingsAfterDeveloperUnlock() {
   if (state.view === 'settings') renderView('settings');
 }
 
-function buildSettingsProfilePanel() {
-  return buildSettingsProfilePanelView(state, api, {
-    broadcastCustomAvatar,
-    broadcastProfileGif,
-    onChangeId: () => showGridView(true),
-  });
-}
-
-function buildSettingsNotificationsPanel() {
-  return buildNotificationsPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    applySoundPrefs: applySoundPrefsFromConfig,
-  });
-}
-
-function buildSettingsPrivacyPanel() {
-  return buildPrivacyPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    renderPeersIfOpen: () => {
-      if (state.view === 'peers') renderView('peers');
-    },
-  });
-}
-
-function buildSettingsSoundPanel() {
-  return buildSoundPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    applySoundPrefs: applySoundPrefsFromConfig,
-  });
-}
-
-function buildSettingsTransferPanel() {
-  return buildTransferPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-  });
-}
-
-function buildSettingsCallPanel() {
-  return buildCallPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-  });
-}
-
-function buildSettingsNetworkPanel() {
-  return buildNetworkPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    restartClipboardSync,
-    renderProjectsIfOpen: () => {
-      if (state.view === 'projects') renderView('projects');
-    },
-  });
-}
-
-function buildSettingsShortcutsPanel() {
-  return buildShortcutsPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-  });
-}
-
-function buildSettingsDeveloperPanel() {
-  return buildDeveloperPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    syncAchievements,
-    refreshBeaconMesh,
-    onBeaconChanged: (enabled) => {
-      if (!enabled && state.view === 'beacon') {
-        state.view = 'peers';
-      }
-      render();
-    },
-    onProjectsChanged: (enabled) => {
-      if (!enabled) {
-        projectsViewInstance?.destroy?.();
-        projectsViewInstance = null;
-      }
-      render();
-    },
-    onFactoryReset: () => applyFactoryReset(),
-    onDeveloperHidden: (cfg) => {
-      state.config = cfg;
-      if (state.settingsSection === 'developer') state.settingsSection = 'about';
-      refreshSettingsAfterDeveloperUnlock();
-    },
-    renderSettingsIfOpen: () => {
-      if (state.view === 'settings') renderView('settings');
-    },
-    renderPeersIfOpen: () => {
-      if (state.view === 'peers') renderView('peers');
-    },
-  });
-}
-
 async function applyFactoryReset() {
   for (const chat of state.chatViews.values()) {
     chat?.destroy?.();
@@ -1318,75 +1246,15 @@ async function applyFactoryReset() {
   render();
 }
 
-function buildSettingsAboutPanel() {
-  return buildAboutPanelView({
-    getConfig: () => state.config,
-    saveConfig: async (patch) => {
-      state.config = await api.saveConfig(patch);
-      return state.config;
-    },
-    onDeveloperUnlocked: (cfg) => {
-      state.config = cfg;
-      refreshSettingsAfterDeveloperUnlock();
-    },
-  });
-}
-
-function buildSettingsSystemPanel() {
-  return buildSystemPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-  });
-}
-
-function formatUpdateStatusText() {
-  const u = lastUpdateStatus;
-  if (!u) return t('settings.updates_status_idle');
-  switch (u.state) {
-    case 'checking':
-      return t('settings.updates_status_checking');
-    case 'none':
-      return t('settings.updates_status_latest');
-    case 'available':
-      return t('settings.updates_status_available').replace('{v}', u.version || '—');
-    case 'progress':
-      return t('settings.updates_status_progress').replace('{p}', String(u.percent ?? 0));
-    case 'downloaded':
-      return t('settings.updates_status_downloaded').replace('{v}', u.version || '—');
-    case 'error':
-      if (u.code === 'stale_release') {
-        return t('settings.updates_status_stale_release');
-      }
-      if (u.code === 'unsigned_installer') {
-        return t('settings.updates_status_unsigned');
-      }
-      return t('settings.updates_status_error').replace('{m}', u.message || '');
-    default:
-      return t('settings.updates_status_idle');
-  }
-}
-
-function buildSettingsUpdatesPanel() {
-  return buildUpdatesPanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    getLastUpdateStatus: () => lastUpdateStatus,
-    setLastUpdateStatus: (v) => {
-      lastUpdateStatus = v;
-    },
-    formatUpdateStatusText,
-    checkUpdatesViaGithub,
-  });
-}
-
 function buildSettingsPlaceholderPanel() {
   const wrap = document.createElement('div');
   wrap.className = 'settings-panel settings-panel--empty';
 
-  const sym = document.createElement('p');
-  sym.className = 'settings-empty-symbol';
+  const sym = document.createElement('span');
+  sym.className = 'settings-empty-gear';
   sym.setAttribute('aria-hidden', 'true');
-  sym.textContent = '◎';
+  sym.innerHTML =
+    '<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>';
 
   const h = document.createElement('h2');
   h.className = 'section-title';
@@ -1420,10 +1288,6 @@ function attachSettingsPanelCleanup(frag) {
   return frag;
 }
 
-function appendSettingsPanelHeader(frag, labelKey, hintKey) {
-  frag.appendChild(hintKey ? buildPanelTitleRow(labelKey, hintKey) : buildPanelTitleRow(labelKey));
-}
-
 function buildReactSettingsPanel(section) {
   const frag = document.createElement('div');
   frag.className = 'settings-react-host';
@@ -1436,12 +1300,20 @@ function buildReactSettingsPanel(section) {
   const ctx = {
     config: { ...(state.config || {}) },
     saveConfig: async (patch) => {
+      const prev = { ...(state.config || {}) };
       state.config = await api.saveConfig(patch);
+      applyConfigSideEffects(prev, state.config);
+      if (patch?.developerMode === false) refreshSettingsAfterDeveloperUnlock();
+      if (patch?.developerMode === true) refreshSettingsAfterDeveloperUnlock();
       return state.config;
     },
     refresh: () => {
       if (state.view === 'settings') renderView('settings');
     },
+    onChangeId: () => showGridView(true),
+    onFactoryReset: () => applyFactoryReset(),
+    broadcastCustomAvatar,
+    broadcastProfileGif,
   };
 
   void import('../ui/src/craft/settingsRegistry.tsx')
@@ -1480,7 +1352,6 @@ function renderSettingsMainPanel() {
     return buildSettingsPlaceholderPanel();
   }
 
-  // CraftUI settings panels are React (ui/src/craft); vanilla builders retired.
   const frag = buildReactSettingsPanel(section);
   attachSettingsPanelCleanup(frag);
   settingsPanelCleanup = frag._settingsCleanup || null;
@@ -1527,12 +1398,17 @@ function renderSettingsView() {
     const ctx = {
       config: { ...(state.config || {}) },
       saveConfig: async (patch) => {
+        const prev = { ...(state.config || {}) };
         state.config = await api.saveConfig(patch);
+        applyConfigSideEffects(prev, state.config);
         return state.config;
       },
       refresh: () => {
         if (state.view === 'settings') paint();
       },
+      onChangeId: () => showGridView(true),
+      broadcastCustomAvatar,
+      broadcastProfileGif,
     };
     void import('../ui/src/craft/SettingsShell.tsx')
       .then(({ mountSettingsShell }) => {
@@ -1595,8 +1471,9 @@ function showGridView(isChange = false) {
             showError(t('error.id_taken'), t('error.id_taken_hint'));
             return;
           }
-          state.config.blipId = id;
-          await api.saveConfig({ blipId: id });
+          const prev = { ...(state.config || {}) };
+          state.config = await api.saveConfig({ blipId: id });
+          applyConfigSideEffects(prev, state.config);
           setTimeout(() => {
             if (isChange) {
               state.settingsSection = 'profile';
@@ -1866,13 +1743,16 @@ export function initUI(config, blipApi) {
   // CraftUI 1.0: English only for now
   config.language = 'en';
   config.typingSoundEnabled = false;
-  if (!['signal', 'nest'].includes(config.uiSoundPack)) config.uiSoundPack = 'signal';
-  if (!['nest'].includes(config.uiMelodyPack)) config.uiMelodyPack = 'nest';
+  config.uiSoundPack = 'signal';
+  config.uiMelodyPack = 'nest';
   config.accentId = 'mint';
   config.animatedBgId = 'none';
   config.accentCustomHex = '';
   config.reactiveBackground = false;
   config.uiSkin = config.uiSkin === 'nest' ? 'nest' : 'pixel';
+  if (config.windowControlStyle !== 'windows' && config.windowControlStyle !== 'mac') {
+    config.windowControlStyle = 'auto';
+  }
   document.documentElement.lang = 'en';
   document.documentElement.dataset.uiSkin = config.uiSkin === 'nest' ? 'nest' : 'pixel';
   setLang('en');
@@ -2047,27 +1927,15 @@ export function initUI(config, blipApi) {
   }
 
   if (typeof window.blip.onConfigUpdated === 'function') {
-    const rebuildTitleBar = () => {
-      const oldBar = rootEl?.querySelector('.title-bar');
-      const nextBar = createTitleBar();
-      if (oldBar && nextBar) oldBar.replaceWith(nextBar);
-    };
     window.addEventListener('blip-window-chrome-changed', rebuildTitleBar);
     window.blip.onConfigUpdated((cfg) => {
-      const prevWindowStyle = state.config?.windowControlStyle;
-      const prevNick = state.config?.displayName;
-      const prevId = state.config?.blipId;
-      state.config = cfg;
-      setChatPersistenceEnabled(cfg?.chatHistoryEnabled !== false);
-      if (
-        prevWindowStyle !== cfg?.windowControlStyle ||
-        prevNick !== cfg?.displayName ||
-        prevId !== cfg?.blipId
-      ) {
-        rebuildTitleBar();
-      }
+      const prev = state.config;
+      const merged = { ...prev, ...cfg };
+      state.config = merged;
+      setChatPersistenceEnabled(merged?.chatHistoryEnabled !== false);
+      applyConfigSideEffects(prev, merged);
       refreshBeaconMesh();
-      applyTrustFromConfig(cfg);
+      applyTrustFromConfig(merged);
       restartClipboardSync();
       void import('./mesh-plus-verify.js').then(({ syncPremiumTierWithHost }) =>
         syncPremiumTierWithHost(state)

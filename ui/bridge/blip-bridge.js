@@ -1,7 +1,3 @@
-/**
- * Tauri replacement for Electron preload `window.blip`.
- * Loads NestUI (renderer/) against the Rust backend.
- */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -39,12 +35,20 @@ const ELECTRON_DEFAULTS = {
   doNotDisturb: false,
   uiSoundsEnabled: true,
   uiSoundsVolume: 0.7,
+  notifySoundsVolume: 1,
+  callSoundsVolume: 1,
   videoVolume: 1,
   uiSoundPack: "signal",
   uiMelodyPack: "nest",
   typingSoundEnabled: false,
   uiSkin: "pixel",
   windowControlStyle: "auto",
+  toastDurationSec: 9,
+  idleAwayMinutes: 5,
+  uiMotion: true,
+  reduceMotion: false,
+  nestGlassStrength: 1,
+  nestRadiusScale: 1,
   audioInputDeviceId: "",
   audioOutputDeviceId: "",
   globalShortcutsEnabled: true,
@@ -104,27 +108,53 @@ function mergeConfig(raw) {
   if (cfg.presenceText && !cfg.customStatus) cfg.customStatus = cfg.presenceText;
   if (cfg.customStatus && !cfg.presenceText) cfg.presenceText = cfg.customStatus;
   if (cfg.blipId == null || cfg.blipId < 1 || cfg.blipId > 64) cfg.blipId = 1;
-  // CraftUI 1.0 host defaults
   cfg.language = "en";
   cfg.typingSoundEnabled = false;
   cfg.animatedBgId = "none";
   cfg.accentCustomHex = "";
   cfg.reactiveBackground = false;
-  if (cfg.uiSoundPack !== "signal" && cfg.uiSoundPack !== "nest") cfg.uiSoundPack = "signal";
-  if (cfg.uiMelodyPack !== "nest") cfg.uiMelodyPack = "nest";
+  cfg.uiSoundPack = "signal";
+  cfg.uiMelodyPack = "nest";
   if (cfg.uiSkin !== "nest") cfg.uiSkin = "pixel";
+  if (cfg.windowControlStyle !== "windows" && cfg.windowControlStyle !== "mac") {
+    cfg.windowControlStyle = "auto";
+  }
+  const themeRaw = cfg.themeMode || cfg.theme || "dark";
+  cfg.theme =
+    themeRaw === "light" || themeRaw === "dark" || themeRaw === "auto"
+      ? themeRaw
+      : "dark";
+  cfg.themeMode = cfg.theme;
+  if (typeof cfg.notifySoundsVolume !== "number") cfg.notifySoundsVolume = 1;
+  if (typeof cfg.callSoundsVolume !== "number") cfg.callSoundsVolume = 1;
   return cfg;
 }
 
 function toRustConfig(config) {
   const c = mergeConfig(config);
+  const themeRaw = c.themeMode || c.theme || "dark";
+  const theme =
+    themeRaw === "light" || themeRaw === "dark" || themeRaw === "auto"
+      ? themeRaw
+      : "dark";
   return {
-    ...c,
     blipId: Number(c.blipId) || 1,
-    theme: c.themeMode || c.theme || "dark",
+    displayName: c.displayName || "Anonymous",
+    language: "en",
     presenceStatus: c.presenceStatus || "online",
     customStatus: c.customStatus || c.presenceText || "",
+    theme,
+    animatedBgId: "none",
+    uiSoundPack: "signal",
+    uiMelodyPack: "nest",
+    uiSoundsEnabled: c.uiSoundsEnabled !== false,
     uiSoundsVolume: Number(c.uiSoundsVolume) || 0.7,
+    notifySoundsVolume:
+      typeof c.notifySoundsVolume === "number" ? c.notifySoundsVolume : 1,
+    callSoundsVolume: typeof c.callSoundsVolume === "number" ? c.callSoundsVolume : 1,
+    globalShortcutsEnabled: c.globalShortcutsEnabled !== false,
+    closeToTray: !!c.closeToTray,
+    launchAtLogin: !!c.launchAtLogin,
     maxFileTransferGb: Number(c.maxFileTransferGb) || 10,
     blockedPeerIds: Array.isArray(c.blockedPeerIds) ? c.blockedPeerIds.map(Number) : [],
     trustedPeerIds: Array.isArray(c.trustedPeerIds) ? c.trustedPeerIds.map(Number) : [],
@@ -132,23 +162,38 @@ function toRustConfig(config) {
       c.knownPeerKeys && typeof c.knownPeerKeys === "object" ? c.knownPeerKeys : {},
     meshPublicKey: c.meshPublicKey || null,
     meshPrivateKey: c.meshPrivateKey || null,
-    accentCustomHex: c.accentCustomHex || null,
+    accentCustomHex: null,
     profileGifActiveId: c.profileGifActiveId || null,
     hasProfileGif: !!c.hasProfileGif,
     appIconVariant: c.appIconVariant || "default",
     clipboardSyncMode: c.clipboardSyncMode || "off",
     udpPort: Number(c.udpPort) || 42069,
     tcpPort: Number(c.tcpPort) || 42070,
-    closeToTray: !!c.closeToTray,
-    launchAtLogin: !!c.launchAtLogin,
-    globalShortcutsEnabled: c.globalShortcutsEnabled !== false,
-    uiSoundsEnabled: c.uiSoundsEnabled !== false,
-    uiSoundPack: c.uiSoundPack === "nest" ? "nest" : "signal",
-    uiMelodyPack: "nest",
-    animatedBgId: "none",
-    language: "en",
-    displayName: c.displayName || "Anonymous",
-    accentCustomHex: null,
+    uiSkin: c.uiSkin === "nest" ? "nest" : "pixel",
+    windowControlStyle:
+      c.windowControlStyle === "windows" || c.windowControlStyle === "mac"
+        ? c.windowControlStyle
+        : "auto",
+    streamQuality: c.streamQuality || "max",
+    fullscreenQuality: c.fullscreenQuality || "max",
+    audioInputDeviceId: c.audioInputDeviceId || "",
+    audioOutputDeviceId: c.audioOutputDeviceId || "",
+    pushToTalkEnabled: !!c.pushToTalkEnabled,
+    allowUnencryptedMesh: c.allowUnencryptedMesh !== false,
+    iceEnabled: !!c.iceEnabled,
+    fileTransferSpeed:
+      c.fileTransferSpeed === "slow" || c.fileTransferSpeed === "fast"
+        ? c.fileTransferSpeed
+        : "normal",
+    desktopNotifications: c.desktopNotifications !== false,
+    desktopCallNotifications: c.desktopCallNotifications !== false,
+    doNotDisturb: !!c.doNotDisturb,
+    toastDurationSec: Math.max(2, Math.min(60, Number(c.toastDurationSec) || 9)),
+    idleAwayMinutes: Math.max(0, Math.min(120, Number(c.idleAwayMinutes) || 0)),
+    uiMotion: c.uiMotion !== false,
+    reduceMotion: !!c.reduceMotion,
+    nestGlassStrength: Number(c.nestGlassStrength) || 1,
+    nestRadiusScale: Number(c.nestRadiusScale) || 1,
   };
 }
 

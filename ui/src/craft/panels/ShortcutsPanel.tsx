@@ -1,23 +1,26 @@
-import { PanelTitle, SettingsPanel, Hint } from "../primitives";
+import { PanelTitle, SettingsPanel } from "../primitives";
 
 const ROWS = [
-  ["Alt+1", "Dial"],
-  ["Alt+2", "Peers"],
-  ["Alt+3", "Chat"],
-  ["Alt+4", "Settings"],
-  ["Ctrl+D", "Do not disturb"],
+  ["Dial", "Alt+1"],
+  ["Peers", "Alt+2"],
+  ["Chat", "Alt+3"],
+  ["Settings", "Alt+4 / Ctrl+,"],
+  ["Do not disturb", "Ctrl+D"],
+  ["Close chat / profile", "Esc"],
 ];
 
 export function ShortcutsPanel() {
   return (
     <SettingsPanel className="settings-panel--shortcuts">
-      <PanelTitle>Shortcuts</PanelTitle>
-      <Hint>Global shortcuts (when enabled in config).</Hint>
-      <div className="settings-shortcuts-panel settings-list-panel settings-list-panel--auto">
-        {ROWS.map(([key, label]) => (
-          <div key={key} className="settings-field" style={{ display: "flex", gap: 12 }}>
-            <code>{key}</code>
+      <PanelTitle hint="Global shortcuts apply when enabled under System / Developer.">
+        Shortcuts
+      </PanelTitle>
+      <h3 className="section-subtitle settings-shortcuts-caption">Keyboard map</h3>
+      <div className="settings-shortcuts-panel settings-list-panel">
+        {ROWS.map(([label, key]) => (
+          <div key={key} className="settings-shortcut-row">
             <span>{label}</span>
+            <code>{key}</code>
           </div>
         ))}
       </div>

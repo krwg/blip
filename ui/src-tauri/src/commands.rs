@@ -41,6 +41,8 @@ pub async fn save_config_cmd(
             launcher.disable()
         };
     }
+    use tauri::Emitter;
+    let _ = app.emit("config-updated", &config);
     Ok(config)
 }
 

@@ -3,7 +3,6 @@ import {
   PanelTitle,
   SettingsPanel,
   PixelToggle,
-  Hint,
   type CraftPanelCtx,
 } from "../primitives";
 
@@ -14,12 +13,25 @@ export function DeveloperPanel({ ctx }: { ctx: CraftPanelCtx }) {
   async function patch(p: Record<string, unknown>) {
     const next = await ctx.saveConfig(p);
     setCfg(next);
+    ctx.refresh?.();
+    return next;
   }
 
   async function factoryReset() {
-    if (!window.confirm("Factory reset? This wipes local config and media stores.")) return;
+    const { openConfirmDialog } = await import("../../../../renderer/confirm-dialog.js");
+    const ok = await openConfirmDialog({
+      title: "Factory reset",
+      body: "Wipe local config, avatar, and media stores? This cannot be undone.",
+      confirmLabel: "Reset",
+      danger: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
+      if (ctx.onFactoryReset) {
+        await ctx.onFactoryReset();
+        return;
+      }
       const res = await window.blip?.factoryReset?.();
       if (res?.config) {
         setCfg(res.config);
@@ -30,9 +42,15 @@ export function DeveloperPanel({ ctx }: { ctx: CraftPanelCtx }) {
     }
   }
 
+  async function hideDeveloper() {
+    await patch({ developerMode: false });
+  }
+
   return (
     <SettingsPanel className="settings-panel--developer">
-      <PanelTitle>Developer</PanelTitle>
+      <PanelTitle hint="Advanced toggles. Factory reset wipes local BLIP data on this device.">
+        Developer
+      </PanelTitle>
       <PixelToggle
         checked={!!cfg.devMeshTrace}
         label="Mesh trace logging"
@@ -43,10 +61,29 @@ export function DeveloperPanel({ ctx }: { ctx: CraftPanelCtx }) {
         label="Global shortcuts"
         onChange={(globalShortcutsEnabled) => void patch({ globalShortcutsEnabled })}
       />
-      <Hint>SteamLAN / Beacon / Projects stubs removed from CraftUI.</Hint>
-      <button type="button" className="btn" disabled={busy} onClick={() => void factoryReset()}>
-        Factory reset
-      </button>
+      <PixelToggle
+        checked={!!cfg.devProjectsEnabled}
+        label="Projects (experimental)"
+        onChange={(devProjectsEnabled) => void patch({ devProjectsEnabled })}
+      />
+      <PixelToggle
+        checked={!!cfg.devBeaconEnabled}
+        label="Beacon mesh tools"
+        onChange={(devBeaconEnabled) => void patch({ devBeaconEnabled })}
+      />
+      <div className="settings-id-row">
+        <button type="button" className="btn btn-lang" onClick={() => void hideDeveloper()}>
+          Hide developer
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger"
+          disabled={busy}
+          onClick={() => void factoryReset()}
+        >
+          Factory reset
+        </button>
+      </div>
     </SettingsPanel>
   );
 }

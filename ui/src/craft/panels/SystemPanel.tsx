@@ -3,7 +3,6 @@ import {
   PanelTitle,
   SettingsPanel,
   PixelToggle,
-  Hint,
   type CraftPanelCtx,
 } from "../primitives";
 
@@ -38,7 +37,6 @@ export function SystemPanel({ ctx }: { ctx: CraftPanelCtx }) {
         label="Share presence"
         onChange={(presenceShareEnabled) => void patch({ presenceShareEnabled })}
       />
-      <Hint>Overlay controls removed in CraftUI 1.0.</Hint>
     </SettingsPanel>
   );
 }

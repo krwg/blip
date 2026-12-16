@@ -4,9 +4,11 @@ import { PanelTitle, SettingsPanel, Hint } from "./primitives";
 /** First CraftUI screen on React — empty achievements (CraftUI 1.0). */
 export function AchievementsPanel() {
   return (
-    <SettingsPanel className="settings-panel--achievements">
+    <SettingsPanel className="settings-panel--achievements settings-panel--achievements-empty">
       <PanelTitle>Achievements</PanelTitle>
-      <Hint>Nothing here yet.</Hint>
+      <div className="achievements-empty-body">
+        <Hint>Nothing here yet.</Hint>
+      </div>
     </SettingsPanel>
   );
 }

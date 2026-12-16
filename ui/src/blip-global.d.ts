@@ -15,6 +15,8 @@ declare global {
       getPeers?: () => Promise<BlipPeersPayload>;
       onPeersUpdated?: (cb: (data: BlipPeersPayload) => void) => () => void;
       dialPeer?: (blipId: number) => Promise<unknown>;
+      saveAvatar?: (dataUrl: string) => Promise<{ ok?: boolean; error?: string }>;
+      clearAvatar?: () => Promise<unknown>;
       [key: string]: unknown;
     };
   }

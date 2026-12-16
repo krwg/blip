@@ -29,11 +29,11 @@ const WITH_CTX: Record<string, ComponentType<PanelProps>> = {
   network: NetworkPanel,
   profile: ProfilePanel,
   developer: DeveloperPanel,
+  about: AboutPanel as ComponentType<PanelProps>,
 };
 
 const STATIC: Record<string, ComponentType> = {
   achievements: AchievementsPanel,
-  about: AboutPanel,
   shortcuts: ShortcutsPanel,
   updates: UpdatesPanel,
 };

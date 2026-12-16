@@ -22,6 +22,10 @@ pub struct BlipConfig {
     pub ui_melody_pack: String,
     pub ui_sounds_enabled: bool,
     pub ui_sounds_volume: f32,
+    #[serde(default = "default_one")]
+    pub notify_sounds_volume: f32,
+    #[serde(default = "default_one")]
+    pub call_sounds_volume: f32,
     pub global_shortcuts_enabled: bool,
     pub close_to_tray: bool,
     pub launch_at_login: bool,
@@ -38,6 +42,69 @@ pub struct BlipConfig {
     pub clipboard_sync_mode: String,
     pub udp_port: u16,
     pub tcp_port: u16,
+    #[serde(default = "default_ui_skin")]
+    pub ui_skin: String,
+    #[serde(default = "default_window_control_style")]
+    pub window_control_style: String,
+    #[serde(default = "default_stream_quality")]
+    pub stream_quality: String,
+    #[serde(default = "default_stream_quality")]
+    pub fullscreen_quality: String,
+    #[serde(default)]
+    pub audio_input_device_id: String,
+    #[serde(default)]
+    pub audio_output_device_id: String,
+    #[serde(default)]
+    pub push_to_talk_enabled: bool,
+    #[serde(default = "default_true")]
+    pub allow_unencrypted_mesh: bool,
+    #[serde(default)]
+    pub ice_enabled: bool,
+    #[serde(default = "default_transfer_speed")]
+    pub file_transfer_speed: String,
+    #[serde(default = "default_true")]
+    pub desktop_notifications: bool,
+    #[serde(default = "default_true")]
+    pub desktop_call_notifications: bool,
+    #[serde(default)]
+    pub do_not_disturb: bool,
+    #[serde(default = "default_toast_sec")]
+    pub toast_duration_sec: u32,
+    #[serde(default = "default_idle_away")]
+    pub idle_away_minutes: u32,
+    #[serde(default = "default_true")]
+    pub ui_motion: bool,
+    #[serde(default)]
+    pub reduce_motion: bool,
+    #[serde(default = "default_one")]
+    pub nest_glass_strength: f32,
+    #[serde(default = "default_one")]
+    pub nest_radius_scale: f32,
+}
+
+fn default_true() -> bool {
+    true
+}
+fn default_one() -> f32 {
+    1.0
+}
+fn default_ui_skin() -> String {
+    "pixel".into()
+}
+fn default_window_control_style() -> String {
+    "auto".into()
+}
+fn default_toast_sec() -> u32 {
+    9
+}
+fn default_idle_away() -> u32 {
+    5
+}
+fn default_stream_quality() -> String {
+    "max".into()
+}
+fn default_transfer_speed() -> String {
+    "normal".into()
 }
 
 impl Default for BlipConfig {
@@ -54,6 +121,8 @@ impl Default for BlipConfig {
             ui_melody_pack: "nest".into(),
             ui_sounds_enabled: true,
             ui_sounds_volume: 0.7,
+            notify_sounds_volume: 1.0,
+            call_sounds_volume: 1.0,
             global_shortcuts_enabled: true,
             close_to_tray: true,
             launch_at_login: false,
@@ -70,6 +139,25 @@ impl Default for BlipConfig {
             clipboard_sync_mode: "off".into(),
             udp_port: DEFAULT_UDP_PORT,
             tcp_port: DEFAULT_TCP_PORT,
+            ui_skin: "pixel".into(),
+            window_control_style: "auto".into(),
+            stream_quality: "max".into(),
+            fullscreen_quality: "max".into(),
+            audio_input_device_id: String::new(),
+            audio_output_device_id: String::new(),
+            push_to_talk_enabled: false,
+            allow_unencrypted_mesh: true,
+            ice_enabled: false,
+            file_transfer_speed: "normal".into(),
+            desktop_notifications: true,
+            desktop_call_notifications: true,
+            do_not_disturb: false,
+            toast_duration_sec: 9,
+            idle_away_minutes: 5,
+            ui_motion: true,
+            reduce_motion: false,
+            nest_glass_strength: 1.0,
+            nest_radius_scale: 1.0,
         }
     }
 }
@@ -91,16 +179,39 @@ impl BlipConfig {
         if self.max_file_transfer_gb > 100 {
             self.max_file_transfer_gb = 100;
         }
-        // CraftUI 1.0: English only for now; Signal + Nest packs.
         self.language = "en".into();
-        if self.ui_sound_pack != "signal" && self.ui_sound_pack != "nest" {
-            self.ui_sound_pack = "signal".into();
-        }
-        if self.ui_melody_pack != "nest" {
-            self.ui_melody_pack = "nest".into();
-        }
+        self.ui_sound_pack = "signal".into();
+        self.ui_melody_pack = "nest".into();
         self.animated_bg_id = "none".into();
         self.accent_custom_hex = None;
+        if self.ui_skin != "nest" {
+            self.ui_skin = "pixel".into();
+        }
+        if self.window_control_style != "windows" && self.window_control_style != "mac" {
+            self.window_control_style = "auto".into();
+        }
+        if self.theme != "light" && self.theme != "dark" && self.theme != "auto" {
+            self.theme = "dark".into();
+        }
+        if self.stream_quality.is_empty() {
+            self.stream_quality = "max".into();
+        }
+        if self.fullscreen_quality.is_empty() {
+            self.fullscreen_quality = "max".into();
+        }
+        if self.file_transfer_speed != "slow"
+            && self.file_transfer_speed != "fast"
+            && self.file_transfer_speed != "normal"
+        {
+            self.file_transfer_speed = "normal".into();
+        }
+        self.ui_sounds_volume = self.ui_sounds_volume.clamp(0.0, 1.0);
+        self.notify_sounds_volume = self.notify_sounds_volume.clamp(0.0, 1.0);
+        self.call_sounds_volume = self.call_sounds_volume.clamp(0.0, 1.0);
+        self.nest_glass_strength = self.nest_glass_strength.clamp(0.6, 1.4);
+        self.nest_radius_scale = self.nest_radius_scale.clamp(0.75, 1.35);
+        self.toast_duration_sec = self.toast_duration_sec.clamp(2, 60);
+        self.idle_away_minutes = self.idle_away_minutes.min(120);
     }
 }
 
@@ -135,7 +246,6 @@ pub fn factory_reset(app_data: &Path) -> Result<BlipConfig, String> {
     ensure_mesh_keys(&mut fresh);
     fresh.sanitize();
     save_config(app_data, &fresh)?;
-    // Wipe auxiliary stores but keep directory.
     for name in ["avatar.png", "profile-gifs", "incoming-files", "chat-export"] {
         let p = app_data.join(name);
         if p.is_dir() {
