@@ -737,13 +737,10 @@ function ensureChatView(peerId) {
 function renderDialView() {
   const wrap = document.createElement('div');
   wrap.className = 'view dial-view';
-  const host = document.createElement('div');
-  host.className = 'craft-react-root';
-  wrap.appendChild(host);
   let unmount = () => {};
   void import('../ui/src/craft/DialView.tsx')
     .then(({ mountDialView }) => {
-      unmount = mountDialView(host, {
+      unmount = mountDialView(wrap, {
         selfId: Number(state.config?.blipId) || 1,
         onlineCount: state.peers.filter((p) => p.online).length,
         onMessage: (id) => {
@@ -766,7 +763,7 @@ function renderDialView() {
     })
     .catch((err) => {
       console.error('[dial] React mount failed', err);
-      host.textContent = 'Failed to load Dial';
+      wrap.textContent = 'Failed to load Dial';
     });
   wrap._viewCleanup = () => unmount();
   return wrap;
@@ -1521,9 +1518,6 @@ function renderSettingsNavAside() {
 function renderSettingsView() {
   const wrap = document.createElement('div');
   wrap.className = 'view settings-view';
-  const host = document.createElement('div');
-  host.className = 'craft-react-root craft-react-root--settings';
-  wrap.appendChild(host);
 
   let alive = true;
   let unmount = () => {};
@@ -1543,7 +1537,7 @@ function renderSettingsView() {
     void import('../ui/src/craft/SettingsShell.tsx')
       .then(({ mountSettingsShell }) => {
         if (!alive) return;
-        unmount = mountSettingsShell(host, {
+        unmount = mountSettingsShell(wrap, {
           ctx,
           section: state.settingsSection,
           allowedIds: getSettingsSectionIds(),
@@ -1556,7 +1550,7 @@ function renderSettingsView() {
       })
       .catch((err) => {
         console.error('[settings] shell mount failed', err);
-        if (alive) host.textContent = 'Failed to load Settings';
+        if (alive) wrap.textContent = 'Failed to load Settings';
       });
   };
   paint();
@@ -1585,14 +1579,14 @@ function showGridView(isChange = false) {
   ensureMainContent(true);
   mainContent.innerHTML = '';
   const prevId = state.config.blipId;
-  const host = document.createElement('div');
-  host.className = 'craft-react-root craft-react-root--grid';
-  mainContent.appendChild(host);
+  const wrap = document.createElement('div');
+  wrap.className = 'view grid-view';
+  mainContent.appendChild(wrap);
 
   let unmount = () => {};
   void import('../ui/src/craft/GridView.tsx')
     .then(({ mountGridView }) => {
-      unmount = mountGridView(host, {
+      unmount = mountGridView(wrap, {
         occupiedIds: state.occupiedIds.filter((id) => id !== prevId),
         selectedId: prevId || 1,
         onConfirm: async (id) => {
@@ -1613,11 +1607,11 @@ function showGridView(isChange = false) {
           }, 200);
         },
       });
-      gridComponent = { el: host, setSelected: () => {}, destroy: () => unmount() };
+      gridComponent = { el: wrap, setSelected: () => {}, destroy: () => unmount() };
     })
     .catch((err) => {
       console.error('[grid] React mount failed', err);
-      host.textContent = 'Failed to load ID grid';
+      wrap.textContent = 'Failed to load ID grid';
     });
 }
 
@@ -1717,13 +1711,10 @@ function renderView(viewName, options = {}) {
     case 'peers': {
       const wrap = document.createElement('div');
       wrap.className = 'view peers-view';
-      const host = document.createElement('div');
-      host.className = 'craft-react-root';
-      wrap.appendChild(host);
       let unPeers = () => {};
       void import('../ui/src/craft/PeersView.tsx')
         .then(({ mountPeersView }) => {
-          unPeers = mountPeersView(host, {
+          unPeers = mountPeersView(wrap, {
             onMessage: (id) => void openChat(id),
             onDial: async (id) => {
               try {
@@ -1740,7 +1731,7 @@ function renderView(viewName, options = {}) {
         })
         .catch((err) => {
           console.error('[peers] React mount failed', err);
-          host.textContent = 'Failed to load Peers';
+          wrap.textContent = 'Failed to load Peers';
         });
       wrap._viewCleanup = () => unPeers();
       view = wrap;

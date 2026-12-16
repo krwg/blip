@@ -2953,9 +2953,26 @@ html[data-ui-skin='nest'] .call-video-stream-exit-btn {
   align-self: stretch;
 }
 
-.settings-view > .settings-shell {
+.settings-view > .settings-shell,
+.settings-view > .craft-react-root,
+.settings-view > .craft-react-root > .settings-shell {
   flex: 1;
   min-height: 0;
+}
+
+.settings-view > .craft-react-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.main-content > .view > .craft-react-root,
+.main-content > .craft-react-root {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .settings-view > label,
@@ -3201,12 +3218,15 @@ html[data-ui-skin='nest'] .call-video-stream-exit-btn {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  align-items: center;
+  align-items: stretch;
+  width: 100%;
+  max-width: 560px;
 }
 
-.settings-panel > * {
-  width: 100%;
-  max-width: 520px;
+.settings-shell__main > .settings-panel {
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .settings-panel-title {

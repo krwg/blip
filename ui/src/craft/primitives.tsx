@@ -24,9 +24,7 @@ export function SettingsPanel({
   className?: string;
 }) {
   return (
-    <div className={`settings-panel settings-panel--centered ${className}`.trim()}>
-      {children}
-    </div>
+    <div className={`settings-panel ${className}`.trim()}>{children}</div>
   );
 }
 
@@ -47,7 +45,7 @@ export function PixelToggle({
         checked={checked}
         onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)}
       />
-      <span className="pixel-toggle-ui" aria-hidden="true" />
+      <span className="pixel-toggle" aria-hidden="true" />
       <span className="pixel-toggle-label">{label}</span>
     </label>
   );

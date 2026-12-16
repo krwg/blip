@@ -12,50 +12,46 @@ export function GridView({
 }) {
   const occupied = useMemo(() => new Set(occupiedIds), [occupiedIds]);
   const [selected, setSelected] = useState(selectedId);
-
   const cells = Array.from({ length: 64 }, (_, i) => i + 1);
 
   return (
-    <div className="view grid-view">
+    <div className="id-grid-wrap">
       <h2 className="section-title">SELECT YOUR BLIP ID</h2>
       <p className="hint">Choose a free number. 8×8. 1–64.</p>
-      <div
-        className="id-grid"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(8, 1fr)",
-          gap: 4,
-          maxWidth: 420,
-          margin: "0 auto",
-        }}
-      >
+      <div className="id-grid">
         {cells.map((id) => {
           const taken = occupied.has(id) && id !== selectedId;
           const isSel = selected === id;
+          const twoDigit = id >= 10;
           return (
             <button
               key={id}
               type="button"
-              className={`btn${isSel ? " selected" : ""}`}
+              className={[
+                "id-cell",
+                twoDigit ? "id-cell--2digit" : "",
+                isSel ? "selected" : "",
+                taken ? "occupied" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               disabled={taken}
               onClick={() => setSelected(id)}
-              style={{ minHeight: 36, opacity: taken ? 0.35 : 1 }}
             >
-              {id}
+              <span className="id-cell-num">{id}</span>
+              {taken ? <span className="id-cell-cross" aria-hidden="true" /> : null}
             </button>
           );
         })}
       </div>
-      <div style={{ marginTop: 16, textAlign: "center" }}>
-        <button
-          type="button"
-          className="btn btn-accent"
-          disabled={!selected}
-          onClick={() => selected && onConfirm(selected)}
-        >
-          Confirm
-        </button>
-      </div>
+      <button
+        type="button"
+        className="btn btn-accent"
+        disabled={!selected}
+        onClick={() => selected && onConfirm(selected)}
+      >
+        Confirm
+      </button>
     </div>
   );
 }

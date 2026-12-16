@@ -1,4 +1,4 @@
-/* Minimal host chrome — CraftUI styles load from renderer/*.css */
+/* Host chrome — CraftUI styles come from renderer/*.css */
 html,
 body,
 #root {
@@ -6,6 +6,26 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+#root > #app {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+/* Passthrough so CSS rules like .main-content > .view still layout correctly */
+.craft-react-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .craft-host-error {
