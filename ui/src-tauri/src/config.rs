@@ -80,6 +80,8 @@ pub struct BlipConfig {
     pub nest_glass_strength: f32,
     #[serde(default = "default_one")]
     pub nest_radius_scale: f32,
+    #[serde(default)]
+    pub developer_mode: bool,
 }
 
 fn default_true() -> bool {
@@ -158,6 +160,7 @@ impl Default for BlipConfig {
             reduce_motion: false,
             nest_glass_strength: 1.0,
             nest_radius_scale: 1.0,
+            developer_mode: false,
         }
     }
 }

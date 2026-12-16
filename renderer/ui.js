@@ -1930,13 +1930,31 @@ export function initUI(config, blipApi) {
     window.addEventListener('blip-window-chrome-changed', rebuildTitleBar);
     window.blip.onConfigUpdated((cfg) => {
       const prev = state.config;
-      const merged = { ...prev, ...cfg };
+      const incoming = cfg && typeof cfg === 'object' ? cfg : {};
+      const themePersist =
+        incoming.theme === 'light' || incoming.theme === 'dark' || incoming.theme === 'auto'
+          ? incoming.theme
+          : null;
+      const merged = {
+        ...prev,
+        ...incoming,
+        ...(themePersist
+          ? { theme: themePersist, themeMode: themePersist }
+          : {}),
+        developerMode:
+          typeof incoming.developerMode === 'boolean'
+            ? incoming.developerMode
+            : !!prev?.developerMode,
+      };
       state.config = merged;
       setChatPersistenceEnabled(merged?.chatHistoryEnabled !== false);
       applyConfigSideEffects(prev, merged);
       refreshBeaconMesh();
       applyTrustFromConfig(merged);
       restartClipboardSync();
+      if (!!prev?.developerMode !== !!merged.developerMode) {
+        refreshSettingsAfterDeveloperUnlock();
+      }
       void import('./mesh-plus-verify.js').then(({ syncPremiumTierWithHost }) =>
         syncPremiumTierWithHost(state)
       );

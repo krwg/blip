@@ -119,12 +119,18 @@ function mergeConfig(raw) {
   if (cfg.windowControlStyle !== "windows" && cfg.windowControlStyle !== "mac") {
     cfg.windowControlStyle = "auto";
   }
-  const themeRaw = cfg.themeMode || cfg.theme || "dark";
-  cfg.theme =
-    themeRaw === "light" || themeRaw === "dark" || themeRaw === "auto"
-      ? themeRaw
-      : "dark";
-  cfg.themeMode = cfg.theme;
+  const themeFromPersist =
+    cfg.theme === "light" || cfg.theme === "dark" || cfg.theme === "auto"
+      ? cfg.theme
+      : null;
+  const themeFromMode =
+    cfg.themeMode === "light" || cfg.themeMode === "dark" || cfg.themeMode === "auto"
+      ? cfg.themeMode
+      : null;
+  const themeRaw = themeFromPersist || themeFromMode || "dark";
+  cfg.theme = themeRaw;
+  cfg.themeMode = themeRaw;
+  cfg.developerMode = !!cfg.developerMode;
   if (typeof cfg.notifySoundsVolume !== "number") cfg.notifySoundsVolume = 1;
   if (typeof cfg.callSoundsVolume !== "number") cfg.callSoundsVolume = 1;
   return cfg;
@@ -132,11 +138,13 @@ function mergeConfig(raw) {
 
 function toRustConfig(config) {
   const c = mergeConfig(config);
-  const themeRaw = c.themeMode || c.theme || "dark";
-  const theme =
-    themeRaw === "light" || themeRaw === "dark" || themeRaw === "auto"
-      ? themeRaw
-      : "dark";
+  const themeFromPersist =
+    c.theme === "light" || c.theme === "dark" || c.theme === "auto" ? c.theme : null;
+  const themeFromMode =
+    c.themeMode === "light" || c.themeMode === "dark" || c.themeMode === "auto"
+      ? c.themeMode
+      : null;
+  const theme = themeFromPersist || themeFromMode || "dark";
   return {
     blipId: Number(c.blipId) || 1,
     displayName: c.displayName || "Anonymous",
@@ -194,6 +202,7 @@ function toRustConfig(config) {
     reduceMotion: !!c.reduceMotion,
     nestGlassStrength: Number(c.nestGlassStrength) || 1,
     nestRadiusScale: Number(c.nestRadiusScale) || 1,
+    developerMode: !!c.developerMode,
   };
 }
 

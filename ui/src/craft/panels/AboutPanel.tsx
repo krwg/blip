@@ -31,8 +31,15 @@ export function AboutPanel({ ctx }: { ctx: CraftPanelCtx }) {
       if (cancelled || !versionRef.current) return;
       bindAboutVersionUnlock(versionRef.current, {
         getConfig: () => ctx.config,
-        saveConfig: ctx.saveConfig,
-        onUnlocked: () => {
+        saveConfig: async (patch) => {
+          const next = await ctx.saveConfig(patch);
+          ctx.config = next;
+          return next;
+        },
+        onUnlocked: (next) => {
+          if (next && typeof next === "object") {
+            ctx.config = next as Record<string, unknown>;
+          }
           ctx.refresh?.();
         },
       });
