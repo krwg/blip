@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { mountCraftComponent } from "./mount";
+import { PixelHint } from "./primitives";
+
+const PEERS_HINT =
+  "Click an online peer to open chat. Right-click for Mesh label (local nickname), ping, copy BLIP ID, favorite, or block. Offline peers are dimmed.";
 
 type Peer = {
   blipId: number;
@@ -41,13 +45,19 @@ export function PeersView({
 
   const sorted = [...peers].sort((a, b) => a.blipId - b.blipId);
 
+  const empty = sorted.length === 0;
+
   return (
-    <>
-      <h2 className="section-title">Peers</h2>
-      <p className="hint">LoomV1 discovery — online mesh peers.</p>
-      <div className="peers-list">
-        {sorted.length === 0 ? (
-          <p className="hint">No peers yet.</p>
+    <div className={empty ? "peers-view-inner peers-view--empty" : "peers-view-inner"}>
+      <div className="section-title-row peers-title-row">
+        <div className="settings-title-cluster">
+          <h2 className="section-title">Peers</h2>
+          <PixelHint text={PEERS_HINT} />
+        </div>
+      </div>
+      <div className={`peers-list${empty ? " peers-list--empty" : ""}`}>
+        {empty ? (
+          <p className="hint peers-empty">No peers online</p>
         ) : (
           sorted.map((p) => (
             <div
@@ -73,7 +83,7 @@ export function PeersView({
           ))
         )}
       </div>
-    </>
+    </div>
   );
 }
 
