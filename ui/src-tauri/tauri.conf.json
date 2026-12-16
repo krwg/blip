@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://api.giphy.com; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws: wss: https://api.giphy.com https://img.youtube.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com"
     },
     "trayIcon": {
       "iconPath": "icons/icon.png",
@@ -35,7 +35,7 @@
     "targets": ["nsis", "msi"],
     "publisher": "krwg",
     "shortDescription": "P2P LAN messenger",
-    "longDescription": "BLIP — text, voice, and video over LAN. Tauri 2 + Rust + React. No cloud accounts.",
+    "longDescription": "BLIP — text, voice, and video over LAN. Tauri 2 + Rust + NestUI. No cloud accounts.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
