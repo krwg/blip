@@ -38,7 +38,7 @@ sha2 = "0.11"
 hex = "0.4"
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 x25519-dalek = { version = "2", features = ["static_secrets"] }
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 getrandom = "0.2"
 hostname = "0.4"
 local-ip-address = "0.6"
