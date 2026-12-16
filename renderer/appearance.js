@@ -1,6 +1,5 @@
 
 import { t } from './i18n.js';
-import { uiShowsPremiumTier } from '../shared/mesh-plus-gates.js';
 
 export const THEME_MODES = ['light', 'dark', 'auto'];
 
@@ -135,26 +134,20 @@ export function normalizeCustomAccentHex(raw) {
   return '';
 }
 
-function applyCustomAccentVars(html, config) {
-  const hex = normalizeCustomAccentHex(config?.accentCustomHex);
-  if (uiShowsPremiumTier(config) && hex) {
-    html.style.setProperty('--blip-accent', hex);
-    html.style.setProperty('--blip-glass-border', hex);
-    html.style.setProperty('--blip-caret', hex);
-    html.dataset.accentCustom = '1';
-  } else {
-    html.style.removeProperty('--blip-accent');
-    html.style.removeProperty('--blip-glass-border');
-    html.style.removeProperty('--blip-caret');
-    delete html.dataset.accentCustom;
-  }
+function applyCustomAccentVars(html, _config) {
+  // CraftUI 1.0: custom accent removed
+  html.style.removeProperty('--blip-accent');
+  html.style.removeProperty('--blip-glass-border');
+  html.style.removeProperty('--blip-caret');
+  delete html.dataset.accentCustom;
 }
 
 export function applyAppearance(config) {
   const html = document.documentElement;
   const mode = normalizeThemeMode(config?.themeMode, config?.themeId);
-  const accent = normalizeAccentId(config?.accentId, config?.themeId);
-  const bg = normalizeBgId(config?.animatedBgId);
+  // CraftUI 1.0: fixed accent + no custom backgrounds
+  const accent = DEFAULT_ACCENT;
+  const bg = DEFAULT_BG;
   const effective = resolveEffectiveTheme(mode);
   const skin = normalizeUiSkin(config?.uiSkin);
 
@@ -164,12 +157,19 @@ export function applyAppearance(config) {
   html.dataset.animatedBg = bg;
   html.dataset.uiSkin = skin;
   delete html.dataset.callWindow;
-  html.dataset.reactiveBg =
-    config?.reactiveBackground === true && bg !== 'none' ? '1' : '0';
-  applyCustomAccentVars(html, config);
+  html.dataset.reactiveBg = '0';
+  html.style.removeProperty('--blip-accent');
+  html.style.removeProperty('--blip-glass-border');
+  html.style.removeProperty('--blip-caret');
+  delete html.dataset.accentCustom;
   syncReducedMotion(config);
   syncUiMotionFlag(config);
-  applyUiPreferences(config);
+  applyUiPreferences({
+    ...config,
+    uiFontScale: 1,
+    chatFontScale: 1,
+    uiDensity: 'comfortable',
+  });
 }
 
 function clampScale(n, min, max, fallback = 1) {

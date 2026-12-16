@@ -87,12 +87,10 @@ import {
   createSettingsListPanel,
 } from './settings-ui.js';
 import { appendMeshPlusBadgeToNameRow } from './mesh-plus.js';
-import { buildSettingsMeshPlusPanel } from './mesh-plus-settings.js';
 import { recordCallStarted, recordFileSent, recordPeersOnline, setAchievementConfigProvider } from './session-stats.js';
 import { buildSettingsAchievementsPanel } from './achievements-settings-panel.js';
 import { syncAchievements } from './achievements-tracker.js';
 import { buildAppearanceSection } from './settings-panels/appearance.js';
-import { buildSettingsLanguagePanel as buildLanguagePanelView } from './settings-panels/language.js';
 import { buildSettingsNotificationsPanel as buildNotificationsPanelView } from './settings-panels/notifications.js';
 import { buildSettingsTransferPanel as buildTransferPanelView } from './settings-panels/transfer.js';
 import { buildSettingsPrivacyPanel as buildPrivacyPanelView } from './settings-panels/privacy.js';
@@ -398,6 +396,20 @@ function createTitleBar() {
   logo.className = 'title-logo';
   logo.dataset.i18n = 'app.title';
   logo.textContent = t('app.title');
+
+  const identity = document.createElement('div');
+  identity.className = 'title-identity';
+  const idNum = Number(state.config?.blipId) || 1;
+  const avatar = createTrustedAvatarElement(idNum, 2, { selfBlipId: idNum });
+  avatar.classList.add('title-identity__avatar');
+  const idLabel = document.createElement('span');
+  idLabel.className = 'title-identity__id';
+  idLabel.textContent = `#${idNum}`;
+  const nick = document.createElement('span');
+  nick.className = 'title-identity__nick';
+  nick.textContent = state.config?.displayName || 'Operator';
+  identity.append(avatar, idLabel, nick);
+
   const spacer = document.createElement('span');
   spacer.className = 'title-spacer';
   const controls = document.createElement('div');
@@ -416,9 +428,15 @@ function createTitleBar() {
   const minBtn = mkBtn('btn-min', isMacStyle ? 'win-btn--mac win-btn--mac-min' : '', 'Minimize', isMacStyle ? '−' : '—', () => window.blip.windowMinimize());
   const maxBtn = mkBtn('btn-max', isMacStyle ? 'win-btn--mac win-btn--mac-max' : '', 'Maximize', isMacStyle ? '◦' : '□', () => window.blip.windowMaximize());
   const closeBtn = mkBtn('btn-close', `win-close ${isMacStyle ? 'win-btn--mac win-btn--mac-close' : ''}`, 'Close', isMacStyle ? '•' : '×', () => window.blip.windowClose());
-  if (isMacStyle) controls.append(closeBtn, minBtn, maxBtn);
-  else controls.append(minBtn, maxBtn, closeBtn);
-  bar.append(logo, spacer, controls);
+  if (isMacStyle) {
+    controls.append(closeBtn, minBtn, maxBtn);
+    // Mac: traffic lights left; identity on the right
+    bar.append(controls, logo, spacer, identity);
+  } else {
+    controls.append(minBtn, maxBtn, closeBtn);
+    // Win: identity left of window controls
+    bar.append(logo, spacer, identity, controls);
+  }
   return bar;
 }
 
@@ -554,7 +572,7 @@ function ensureProjectsView() {
           .map((p) => p.blipId),
       {
         onOpenMeshPlus: () => {
-          state.settingsSection = 'mesh_plus';
+          state.settingsSection = 'appearance';
           renderView('settings');
         },
       }
@@ -1213,8 +1231,6 @@ function getSettingsSectionIds() {
   const ids = [
     'profile',
     'achievements',
-    'mesh_plus',
-    'language',
     'notifications',
     'privacy',
     'sound',
@@ -1247,14 +1263,6 @@ function buildSettingsProfilePanel() {
     broadcastCustomAvatar,
     broadcastProfileGif,
     onChangeId: () => showGridView(true),
-  });
-}
-
-function buildSettingsLanguagePanel() {
-  return buildLanguagePanelView({
-    getState: () => state,
-    saveConfig: (patch) => api.saveConfig(patch),
-    renderSettings: () => renderView('settings'),
   });
 }
 
@@ -1516,19 +1524,6 @@ function renderSettingsMainPanel() {
       break;
     case 'achievements':
       frag = buildSettingsAchievementsPanel(state, api);
-      break;
-    case 'mesh_plus':
-      frag = buildSettingsMeshPlusPanel(state, () => {
-        applyAppearance(state.config);
-        applySoundPrefsFromConfig(state.config);
-        ensureProjectsView().refreshMeshPlus?.();
-        syncAchievements(state.config);
-        if (state.view === 'peers') renderView('peers');
-        if (state.view === 'settings') renderView('settings');
-      });
-      break;
-    case 'language':
-      frag = buildSettingsLanguagePanel();
       break;
     case 'notifications':
       frag = buildSettingsNotificationsPanel();
@@ -1890,7 +1885,20 @@ export function initUI(config, blipApi) {
   };
   initPeerTrust(config, blipApi);
   purgeGroupsFor(config.blipId);
-  setLang(config.language || localStorage.getItem('blip_lang') || 'en');
+  // CraftUI 1.0: English only for now
+  config.language = 'en';
+  config.typingSoundEnabled = false;
+  if (!['signal', 'nest'].includes(config.uiSoundPack)) config.uiSoundPack = 'signal';
+  if (!['nest'].includes(config.uiMelodyPack)) config.uiMelodyPack = 'nest';
+  config.accentId = 'mint';
+  config.animatedBgId = 'none';
+  config.accentCustomHex = '';
+  config.reactiveBackground = false;
+  config.uiSkin = config.uiSkin === 'nest' ? 'nest' : 'pixel';
+  document.documentElement.lang = 'en';
+  document.documentElement.dataset.uiSkin = config.uiSkin === 'nest' ? 'nest' : 'pixel';
+  setLang('en');
+  localStorage.setItem('blip_lang', 'en');
   setDefaultToastDurationMs((Number(config.toastDurationSec) || 9) * 1000);
   applySoundPrefsFromConfig(config);
   applyAppearance(state.config);
@@ -2061,14 +2069,24 @@ export function initUI(config, blipApi) {
   }
 
   if (typeof window.blip.onConfigUpdated === 'function') {
+    const rebuildTitleBar = () => {
+      const oldBar = rootEl?.querySelector('.title-bar');
+      const nextBar = createTitleBar();
+      if (oldBar && nextBar) oldBar.replaceWith(nextBar);
+    };
+    window.addEventListener('blip-window-chrome-changed', rebuildTitleBar);
     window.blip.onConfigUpdated((cfg) => {
       const prevWindowStyle = state.config?.windowControlStyle;
+      const prevNick = state.config?.displayName;
+      const prevId = state.config?.blipId;
       state.config = cfg;
       setChatPersistenceEnabled(cfg?.chatHistoryEnabled !== false);
-      if (prevWindowStyle !== cfg?.windowControlStyle) {
-        const oldBar = rootEl?.querySelector('.title-bar');
-        const nextBar = createTitleBar();
-        if (oldBar && nextBar) oldBar.replaceWith(nextBar);
+      if (
+        prevWindowStyle !== cfg?.windowControlStyle ||
+        prevNick !== cfg?.displayName ||
+        prevId !== cfg?.blipId
+      ) {
+        rebuildTitleBar();
       }
       refreshBeaconMesh();
       applyTrustFromConfig(cfg);

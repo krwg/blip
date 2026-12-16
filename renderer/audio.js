@@ -7,8 +7,9 @@ let melodyPackId = 'mesh';
 let incomingRingTimer = null;
 let outgoingRingTimer = null;
 
-export const SOUND_PACK_IDS = ['signal', 'pulse', 'wire', 'static', 'nest'];
-export const MELODY_PACK_IDS = ['mesh', 'grid', 'beacon', 'chime', 'nest'];
+// CraftUI 1.0: Signal + Nest only
+export const SOUND_PACK_IDS = ['signal', 'nest'];
+export const MELODY_PACK_IDS = ['nest'];
 
 export const SOUND_PREVIEW_KEYS = [
   'messageReceived',
@@ -376,7 +377,7 @@ export function setSoundPrefs({ enabled, volume, soundPack, melodyPack } = {}) {
     soundsVolume = Math.max(0, Math.min(1, volume));
   }
   if (soundPack) soundPackId = normalizePack(soundPack, SOUND_PACK_IDS, 'signal');
-  if (melodyPack) melodyPackId = normalizePack(melodyPack, MELODY_PACK_IDS, 'mesh');
+  if (melodyPack) melodyPackId = normalizePack(melodyPack, MELODY_PACK_IDS, 'nest');
 }
 
 export async function ensureAudioReady() {

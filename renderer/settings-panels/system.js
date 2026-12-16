@@ -82,40 +82,6 @@ export function buildSettingsSystemPanel({ getState, saveConfig }) {
     frag.appendChild(p);
   }
 
-  frag.appendChild(buildSectionSubtitleRow('settings.overlay_section'));
-
-  const overlayToggle = createPixelToggle({
-    checked: !!state.config.overlayEnabled,
-    labelKey: 'settings.overlay_enable',
-    onChange: async (checked) => {
-      state.config = await saveConfig({ overlayEnabled: checked });
-    },
-  });
-  const overlayRow = document.createElement('div');
-  overlayRow.className = 'settings-toggle-with-hint';
-  overlayRow.appendChild(overlayToggle.el);
-  overlayRow.appendChild(createPixelHintIcon('settings.overlay_enable_hint'));
-  frag.appendChild(overlayRow);
-
-  const hotkeyHint = document.createElement('p');
-  hotkeyHint.className = 'hint';
-  hotkeyHint.dataset.i18n = 'settings.overlay_hotkey_hint';
-  hotkeyHint.textContent = t('settings.overlay_hotkey_hint');
-  frag.appendChild(hotkeyHint);
-
-  const clickThroughToggle = createPixelToggle({
-    checked: state.config.overlayClickThrough !== false,
-    labelKey: 'settings.overlay_click_through',
-    onChange: async (checked) => {
-      state.config = await saveConfig({ overlayClickThrough: checked });
-    },
-  });
-  const clickRow = document.createElement('div');
-  clickRow.className = 'settings-toggle-with-hint';
-  clickRow.appendChild(clickThroughToggle.el);
-  clickRow.appendChild(createPixelHintIcon('settings.overlay_click_through_hint'));
-  frag.appendChild(clickRow);
-
   const detectToggle = createPixelToggle({
     checked: !!state.config.presenceDetectEnabled,
     labelKey: 'settings.presence_detect',

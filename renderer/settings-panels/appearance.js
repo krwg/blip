@@ -1,17 +1,9 @@
 import {
   THEME_MODES,
-  ACCENT_IDS,
-  ANIMATED_BACKGROUNDS,
-  STATIC_ART_BACKGROUNDS,
   applyAppearance,
   labelThemeMode,
-  labelAccent,
-  labelBg,
   normalizeThemeMode,
-  normalizeAccentId,
-  normalizeBgId,
   normalizeUiSkin,
-  applyUiPreferences,
 } from '../appearance.js';
 import {
   buildThemedSelect,
@@ -20,13 +12,7 @@ import {
   createPixelToggle,
   createPixelHintIcon,
 } from '../settings-ui.js';
-import {
-  fillPremiumGatedDropdown,
-  markPremiumGatedOptions,
-  MESH_PLUS_FEATURES,
-} from '../mesh-plus.js';
-import { appendThemeEditorSection } from '../theme-editor.js';
-import { applyReactiveWallpaperConfig } from '../reactive-wallpaper.js';
+import { t } from '../i18n.js';
 
 function appendAppearanceControl(parent, controlEl) {
   const wrap = document.createElement('div');
@@ -35,18 +21,13 @@ function appendAppearanceControl(parent, controlEl) {
   parent.appendChild(wrap);
 }
 
+/** CraftUI 1.0: theme + Nest toggle + Win/Mac chrome. No accent / backgrounds / size scales. */
 export function buildAppearanceSection({ getState, saveConfig }) {
   const state = getState();
   const block = document.createElement('div');
-  block.className = 'settings-appearance-wrap';
+  block.className = 'settings-appearance-wrap settings-appearance-wrap--centered';
   const curMode = normalizeThemeMode(state.config.themeMode, state.config.themeId);
-  const curAccent = normalizeAccentId(state.config.accentId, state.config.themeId);
-  const curBg = normalizeBgId(state.config.animatedBgId);
   const curSkin = normalizeUiSkin(state.config.uiSkin);
-
-  const nestTune = document.createElement('div');
-  nestTune.className = 'settings-nest-tune';
-  nestTune.hidden = curSkin !== 'nest';
 
   const nestToggle = createPixelToggle({
     checked: curSkin === 'nest',
@@ -55,7 +36,6 @@ export function buildAppearanceSection({ getState, saveConfig }) {
       const next = await saveConfig({ uiSkin: checked ? 'nest' : 'pixel' });
       state.config = next;
       applyAppearance(state.config);
-      nestTune.hidden = !checked;
     },
   });
   const nestRow = document.createElement('div');
@@ -64,111 +44,41 @@ export function buildAppearanceSection({ getState, saveConfig }) {
   nestRow.appendChild(createPixelHintIcon('settings.nest_ui_hint'));
   block.appendChild(nestRow);
 
-  function buildNestRange(labelKey, hintKey, key, min, max, step) {
-    nestTune.appendChild(buildSectionSubtitleRow(labelKey, hintKey));
-    const row = document.createElement('div');
-    row.className = 'settings-sound-volume-row';
-    const range = document.createElement('input');
-    range.type = 'range';
-    range.min = String(min);
-    range.max = String(max);
-    range.step = String(step);
-    range.className = 'settings-sound-range';
-    const cur = Math.round((Number(state.config[key]) || 1) * 100);
-    range.value = String(Math.min(max, Math.max(min, cur)));
-    const val = document.createElement('span');
-    val.className = 'settings-sound-volume-val';
-    val.textContent = `${range.value}%`;
-    range.addEventListener('input', () => {
-      val.textContent = `${range.value}%`;
-      applyUiPreferences({ ...state.config, [key]: Number(range.value) / 100 });
-    });
-    range.addEventListener('change', async () => {
-      state.config = await saveConfig({ [key]: Number(range.value) / 100 });
-      applyAppearance(state.config);
-    });
-    row.append(range, val);
-    appendAppearanceControl(nestTune, row);
-  }
-  buildNestRange('settings.nest_glass', 'settings.nest_glass_hint', 'nestGlassStrength', 60, 140, 5);
-  buildNestRange('settings.nest_radius', 'settings.nest_radius_hint', 'nestRadiusScale', 75, 135, 5);
-  block.appendChild(nestTune);
-
   block.appendChild(buildSectionSubtitleRow('settings.appearance_theme'));
   const modeOpts = THEME_MODES.map((id) => ({ value: id, label: labelThemeMode(id) }));
   const modeSelect = buildThemedSelect();
   fillSettingsDropdown(modeSelect, modeOpts, curMode, async (id) => {
-    state.config = await saveConfig({ themeMode: id });
+    state.config = await saveConfig({
+      themeMode: id,
+      accentId: 'mint',
+      animatedBgId: 'none',
+      accentCustomHex: '',
+      reactiveBackground: false,
+    });
     applyAppearance(state.config);
   });
   appendAppearanceControl(block, modeSelect);
 
-  const accentGroup = document.createElement('div');
-  accentGroup.className = 'settings-appearance-accent-group settings-list-panel';
-  accentGroup.appendChild(buildSectionSubtitleRow('settings.appearance_accent'));
-
-  const accentOpts = ACCENT_IDS.map((id) => ({ value: id, label: labelAccent(id) }));
-  const accentSelect = buildThemedSelect();
-  fillSettingsDropdown(accentSelect, accentOpts, curAccent, async (id) => {
-    state.config = await saveConfig({ accentId: id });
-    applyAppearance(state.config);
-  });
-  appendAppearanceControl(accentGroup, accentSelect);
-
-  appendThemeEditorSection(accentGroup, () => state.config, async (patch) => {
-    state.config = await saveConfig(patch);
-    return state.config;
-  });
-  block.appendChild(accentGroup);
-
-  block.appendChild(
-    buildSectionSubtitleRow('settings.bg_animated', 'settings.bg_animated_mesh_hint'),
-  );
-  const animOpts = markPremiumGatedOptions(
-    ANIMATED_BACKGROUNDS.map((id) => ({ value: id, label: labelBg(id) })),
-    MESH_PLUS_FEATURES.animated_bg,
-    state.config,
-  );
-  const animSelect = buildThemedSelect();
-  fillPremiumGatedDropdown(
-    animSelect,
-    animOpts,
-    ANIMATED_BACKGROUNDS.includes(curBg) ? curBg : 'none',
-    MESH_PLUS_FEATURES.animated_bg,
-    state.config,
-    async (id) => {
-      state.config = await saveConfig({ animatedBgId: normalizeBgId(id) });
-      applyAppearance(state.config);
-      applyReactiveWallpaperConfig(state.config);
+  block.appendChild(buildSectionSubtitleRow('settings.dev_window_controls'));
+  const chromeOpts = [
+    { value: 'auto', label: t('settings.dev_window_controls_auto') },
+    { value: 'windows', label: t('settings.dev_window_controls_windows') },
+    { value: 'mac', label: t('settings.dev_window_controls_mac') },
+  ];
+  const chromeSelect = buildThemedSelect();
+  fillSettingsDropdown(
+    chromeSelect,
+    chromeOpts,
+    String(state.config?.windowControlStyle || 'auto'),
+    async (value) => {
+      const next =
+        value === 'mac' || value === 'windows' ? value : 'auto';
+      state.config = await saveConfig({ windowControlStyle: next });
+      // Title bar rebuilds via onConfigUpdated; ensure local state is current.
+      window.dispatchEvent(new CustomEvent('blip-window-chrome-changed'));
     },
   );
-  appendAppearanceControl(block, animSelect);
-
-  block.appendChild(buildSectionSubtitleRow('settings.bg_art'));
-  const artOpts = STATIC_ART_BACKGROUNDS.map((id) => ({ value: id, label: labelBg(id) }));
-  const artSelect = buildThemedSelect();
-  const artCurrent = STATIC_ART_BACKGROUNDS.includes(curBg) ? curBg : 'none';
-  fillSettingsDropdown(artSelect, artOpts, artCurrent, async (id) => {
-    state.config = await saveConfig({ animatedBgId: normalizeBgId(id) });
-    applyAppearance(state.config);
-    applyReactiveWallpaperConfig(state.config);
-  });
-  appendAppearanceControl(block, artSelect);
-
-  const reactiveToggle = createPixelToggle({
-    checked: !!state.config.reactiveBackground,
-    labelKey: 'settings.reactive_background',
-    onChange: async (checked) => {
-      state.config = await saveConfig({ reactiveBackground: checked });
-      applyAppearance(state.config);
-      applyReactiveWallpaperConfig(state.config);
-    },
-  });
-  const reactiveRow = document.createElement('div');
-  reactiveRow.className = 'settings-toggle-with-hint';
-  reactiveRow.appendChild(reactiveToggle.el);
-  reactiveRow.appendChild(createPixelHintIcon('settings.reactive_background_hint'));
-  block.appendChild(reactiveRow);
+  appendAppearanceControl(block, chromeSelect);
 
   const uiMotionToggle = createPixelToggle({
     checked: state.config.uiMotion !== false,
@@ -197,68 +107,6 @@ export function buildAppearanceSection({ getState, saveConfig }) {
   motionRow.appendChild(motionToggle.el);
   motionRow.appendChild(createPixelHintIcon('settings.motion_hint'));
   block.appendChild(motionRow);
-
-  const compactToggle = createPixelToggle({
-    checked: state.config.uiDensity === 'compact',
-    labelKey: 'settings.ui_compact',
-    onChange: async (checked) => {
-      state.config = await saveConfig({ uiDensity: checked ? 'compact' : 'comfortable' });
-      applyAppearance(state.config);
-    },
-  });
-  block.appendChild(compactToggle.el);
-
-  block.appendChild(buildSectionSubtitleRow('settings.ui_font_scale'));
-  const uiFontRow = document.createElement('div');
-  uiFontRow.className = 'settings-sound-volume-row';
-  const uiFontRange = document.createElement('input');
-  uiFontRange.type = 'range';
-  uiFontRange.min = '85';
-  uiFontRange.max = '125';
-  uiFontRange.step = '5';
-  uiFontRange.className = 'settings-sound-range';
-  const uiFontPct = Math.round((Number(state.config.uiFontScale) || 1) * 100);
-  uiFontRange.value = String(uiFontPct);
-  const uiFontVal = document.createElement('span');
-  uiFontVal.className = 'settings-sound-volume-val';
-  uiFontVal.textContent = `${uiFontPct}%`;
-  uiFontRange.addEventListener('input', () => {
-    uiFontVal.textContent = `${uiFontRange.value}%`;
-    applyUiPreferences({ ...state.config, uiFontScale: Number(uiFontRange.value) / 100 });
-  });
-  uiFontRange.addEventListener('change', async () => {
-    state.config = await saveConfig({ uiFontScale: Number(uiFontRange.value) / 100 });
-    applyAppearance(state.config);
-  });
-  uiFontRow.appendChild(uiFontRange);
-  uiFontRow.appendChild(uiFontVal);
-  appendAppearanceControl(block, uiFontRow);
-
-  block.appendChild(buildSectionSubtitleRow('settings.chat_font_scale'));
-  const chatFontRow = document.createElement('div');
-  chatFontRow.className = 'settings-sound-volume-row';
-  const chatFontRange = document.createElement('input');
-  chatFontRange.type = 'range';
-  chatFontRange.min = '85';
-  chatFontRange.max = '135';
-  chatFontRange.step = '5';
-  chatFontRange.className = 'settings-sound-range';
-  const chatFontPct = Math.round((Number(state.config.chatFontScale) || 1) * 100);
-  chatFontRange.value = String(chatFontPct);
-  const chatFontVal = document.createElement('span');
-  chatFontVal.className = 'settings-sound-volume-val';
-  chatFontVal.textContent = `${chatFontPct}%`;
-  chatFontRange.addEventListener('input', () => {
-    chatFontVal.textContent = `${chatFontRange.value}%`;
-    applyUiPreferences({ ...state.config, chatFontScale: Number(chatFontRange.value) / 100 });
-  });
-  chatFontRange.addEventListener('change', async () => {
-    state.config = await saveConfig({ chatFontScale: Number(chatFontRange.value) / 100 });
-    applyAppearance(state.config);
-  });
-  chatFontRow.appendChild(chatFontRange);
-  chatFontRow.appendChild(chatFontVal);
-  appendAppearanceControl(block, chatFontRow);
 
   return block;
 }

@@ -23,8 +23,8 @@ export function premiumTierEnabled(cfg) {
   return uiShowsPremiumTier(cfg);
 }
 
-export function peerShowsPremiumBadge(peer) {
-  return !!peer?.meshPlus;
+export function peerShowsPremiumBadge(_peer) {
+  return false;
 }
 
 export function showPremiumLockedToast() {
@@ -68,21 +68,10 @@ export function fillPremiumGatedDropdown(select, options, current, feature, cfg,
   });
 }
 
-export function createMeshPlusBadge(opts = {}) {
-  const el = document.createElement('span');
-  el.className = `mesh-plus-badge${opts.compact ? ' mesh-plus-badge--compact' : ''}`;
-  el.title = opts.title || t('mesh_plus.badge_title');
-  const text = document.createElement('span');
-  text.className = 'mesh-plus-badge__text';
-  text.textContent = t('mesh_plus.badge_label');
-  el.appendChild(text);
-  return el;
+export function createMeshPlusBadge(_opts = {}) {
+  return document.createElement('span');
 }
 
-export function appendMeshPlusBadgeToNameRow(nameRow, peer) {
-  if (!peerShowsPremiumBadge(peer)) return;
-  if (nameRow.querySelector('.mesh-plus-badge')) return;
-  const badge = createMeshPlusBadge({ compact: true });
-  applyPeerMeshPlusBadgeTrust(badge, peer);
-  nameRow.appendChild(badge);
+export function appendMeshPlusBadgeToNameRow(_nameRow, _peer) {
+  // MESH+ removed
 }

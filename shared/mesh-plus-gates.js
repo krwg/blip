@@ -26,8 +26,9 @@ const DEFAULTS = {
   uiMelodyPack: 'mesh',
 };
 
-export function uiShowsPremiumTier(cfg) {
-  return cfg?.meshPlusActive === true || cfg?.tier === 'mesh_plus';
+/** MESH+ removed in CraftUI 1.0 — never show premium tier UI. */
+export function uiShowsPremiumTier(_cfg) {
+  return false;
 }
 
 export function readTierFlag(cfg) {
@@ -48,19 +49,9 @@ export function gateAllowsCapability(cfg, feature) {
   return freeTierAllowsValue(cfg, feature, feature);
 }
 
-export function freeTierAllowsValue(cfg, feature, value) {
-  if (uiShowsPremiumTier(cfg)) return true;
-  if (!value) return true;
-  switch (feature) {
-    case MESH_PLUS_FEATURES.animated_bg:
-      return !PREMIUM_ANIMATED_BG_IDS.includes(value);
-    case MESH_PLUS_FEATURES.sound_pack:
-      return !PREMIUM_SOUND_PACK_IDS.includes(value);
-    case MESH_PLUS_FEATURES.melody_pack:
-      return !PREMIUM_MELODY_PACK_IDS.includes(value);
-    default:
-      return true;
-  }
+/** All values free — MESH+ gates removed. */
+export function freeTierAllowsValue(_cfg, _feature, _value) {
+  return true;
 }
 
 export function premiumResetPatch(config) {

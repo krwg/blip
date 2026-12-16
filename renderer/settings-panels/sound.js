@@ -2,15 +2,10 @@ import { t } from '../i18n.js';
 import {
   buildThemedSelect,
   buildSettingsField,
-  buildSettingsFieldWithHint,
   buildPanelTitleRow,
   createPixelToggle,
+  fillSettingsDropdown,
 } from '../settings-ui.js';
-import {
-  fillPremiumGatedDropdown,
-  markPremiumGatedOptions,
-  MESH_PLUS_FEATURES,
-} from '../mesh-plus.js';
 import {
   sounds,
   setSoundPrefs,
@@ -21,6 +16,7 @@ import {
 } from '../audio.js';
 
 /**
+ * CraftUI 1.0: Signal + Nest packs only. No typing sound.
  * @param {{
  *   getState: () => { config: object },
  *   saveConfig: (patch: object) => Promise<object>,
@@ -30,14 +26,14 @@ import {
 export function buildSettingsSoundPanel({ getState, saveConfig, applySoundPrefs }) {
   const state = getState();
   const frag = document.createElement('div');
-  frag.className = 'settings-panel';
+  frag.className = 'settings-panel settings-panel--centered';
   frag.appendChild(buildPanelTitleRow('settings.section_sound'));
 
   const enableToggle = createPixelToggle({
     checked: state.config.uiSoundsEnabled !== false,
     labelKey: 'settings.sound_enable',
     onChange: async (checked) => {
-      state.config = await saveConfig({ uiSoundsEnabled: checked });
+      state.config = await saveConfig({ uiSoundsEnabled: checked, typingSoundEnabled: false });
       applySoundPrefs?.(state.config);
       syncVolumeDisabled();
     },
@@ -96,50 +92,30 @@ export function buildSettingsSoundPanel({ getState, saveConfig, applySoundPrefs 
   volRow.appendChild(volVal);
 
   const soundPackSelect = buildThemedSelect();
-  fillPremiumGatedDropdown(
-    soundPackSelect,
-    markPremiumGatedOptions(
-      [
-        { value: 'signal', label: t('settings.sound_pack_signal') },
-        { value: 'pulse', label: t('settings.sound_pack_pulse') },
-        { value: 'wire', label: t('settings.sound_pack_wire') },
-        { value: 'static', label: t('settings.sound_pack_static') },
-        { value: 'nest', label: t('settings.sound_pack_nest') },
-      ],
-      MESH_PLUS_FEATURES.sound_pack,
-      state.config
-    ),
-    SOUND_PACK_IDS.includes(state.config.uiSoundPack) ? state.config.uiSoundPack : 'signal',
-    MESH_PLUS_FEATURES.sound_pack,
-    state.config,
-    async (id) => {
-      state.config = await saveConfig({ uiSoundPack: id });
-      applySoundPrefs?.(state.config);
-    }
-  );
+  const soundOpts = SOUND_PACK_IDS.map((id) => ({
+    value: id,
+    label: t(`settings.sound_pack_${id}`),
+  }));
+  const curSound = SOUND_PACK_IDS.includes(state.config.uiSoundPack)
+    ? state.config.uiSoundPack
+    : 'signal';
+  fillSettingsDropdown(soundPackSelect, soundOpts, curSound, async (id) => {
+    state.config = await saveConfig({ uiSoundPack: id });
+    applySoundPrefs?.(state.config);
+  });
 
   const melodyPackSelect = buildThemedSelect();
-  fillPremiumGatedDropdown(
-    melodyPackSelect,
-    markPremiumGatedOptions(
-      [
-        { value: 'mesh', label: t('settings.melody_pack_mesh') },
-        { value: 'grid', label: t('settings.melody_pack_grid') },
-        { value: 'beacon', label: t('settings.melody_pack_beacon') },
-        { value: 'chime', label: t('settings.melody_pack_chime') },
-        { value: 'nest', label: t('settings.melody_pack_nest') },
-      ],
-      MESH_PLUS_FEATURES.melody_pack,
-      state.config
-    ),
-    MELODY_PACK_IDS.includes(state.config.uiMelodyPack) ? state.config.uiMelodyPack : 'mesh',
-    MESH_PLUS_FEATURES.melody_pack,
-    state.config,
-    async (id) => {
-      state.config = await saveConfig({ uiMelodyPack: id });
-      applySoundPrefs?.(state.config);
-    }
-  );
+  const melodyOpts = MELODY_PACK_IDS.map((id) => ({
+    value: id,
+    label: t(`settings.melody_pack_${id}`),
+  }));
+  const curMelody = MELODY_PACK_IDS.includes(state.config.uiMelodyPack)
+    ? state.config.uiMelodyPack
+    : 'nest';
+  fillSettingsDropdown(melodyPackSelect, melodyOpts, curMelody, async (id) => {
+    state.config = await saveConfig({ uiMelodyPack: id });
+    applySoundPrefs?.(state.config);
+  });
 
   const previewLabels = {
     messageReceived: 'settings.sound_prev_message',
@@ -191,21 +167,9 @@ export function buildSettingsSoundPanel({ getState, saveConfig, applySoundPrefs 
   );
 
   frag.appendChild(enableToggle.el);
-
-  const typingToggle = createPixelToggle({
-    checked: !!state.config.typingSoundEnabled,
-    labelKey: 'settings.typing_sound',
-    onChange: async (checked) => {
-      state.config = await saveConfig({ typingSoundEnabled: checked });
-    },
-  });
-  frag.appendChild(typingToggle.el);
-
   frag.appendChild(volLabel);
   frag.appendChild(volRow);
-  frag.appendChild(
-    buildSettingsFieldWithHint('settings.sound_pack', 'settings.sound_mesh_plus_hint', soundPackSelect)
-  );
+  frag.appendChild(buildSettingsField('settings.sound_pack', soundPackSelect));
   frag.appendChild(buildSettingsField('settings.melody_pack', melodyPackSelect));
   const previewTitle = document.createElement('h3');
   previewTitle.className = 'section-subtitle';

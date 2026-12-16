@@ -7,14 +7,12 @@ export const SETTINGS_NAV_GROUPS = [
     items: [
       { id: 'profile' },
       { id: 'achievements' },
-      { id: 'mesh_plus' },
     ],
   },
   {
     id: 'app',
     labelKey: 'settings.nav_group_app',
     items: [
-      { id: 'language' },
       { id: 'appearance' },
       { id: 'sound' },
       { id: 'notifications' },
