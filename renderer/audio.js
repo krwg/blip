@@ -2,13 +2,17 @@
 let audioCtx = null;
 let soundsEnabled = true;
 let soundsVolume = 1;
+let notifySoundsVolume = 1;
+let callSoundsVolume = 1;
 let soundPackId = 'signal';
 let melodyPackId = 'mesh';
 let incomingRingTimer = null;
 let outgoingRingTimer = null;
+/** Active channel multiplier for the current play path (`notify` | `call` | `ui`). */
+let channelVolume = 1;
 
-// CraftUI 1.0: Signal + Nest only
-export const SOUND_PACK_IDS = ['signal', 'nest'];
+// CraftUI 1.0: Signal pack for UI; melody pack Nest for call rings.
+export const SOUND_PACK_IDS = ['signal'];
 export const MELODY_PACK_IDS = ['nest'];
 
 export const SOUND_PREVIEW_KEYS = [
@@ -137,18 +141,23 @@ const MELODIES = {
   },
   nest: {
     ring: [
-      { f: N.C5, d: 90, g: 0.07, t: 'sine' },
-      { f: N.E5, d: 110, g: 0.075, t: 'sine', gap: 30 },
-      { f: N.G5, d: 150, g: 0.08, t: 'sine', gap: 260 },
+      { f: N.C5, d: 150, g: 0.36, t: 'square' },
+      { f: N.E5, d: 150, g: 0.4, t: 'square', gap: 35 },
+      { f: N.G5, d: 170, g: 0.44, t: 'square', gap: 35 },
+      { f: N.C6, d: 220, g: 0.5, t: 'square', gap: 90 },
+      { f: N.A5, d: 150, g: 0.42, t: 'triangle', gap: 30 },
+      { f: N.G5, d: 150, g: 0.4, t: 'triangle', gap: 30 },
+      { f: N.E5, d: 160, g: 0.38, t: 'triangle', gap: 30 },
+      { f: N.C5, d: 280, g: 0.34, t: 'square', gap: 420 },
     ],
     dial: [
-      { f: N.G4, d: 90, g: 0.06, t: 'sine' },
-      { f: N.C5, d: 110, g: 0.065, t: 'sine', gap: 420 },
+      { f: N.G4, d: 110, g: 0.2, t: 'sine' },
+      { f: N.C5, d: 140, g: 0.24, t: 'sine', gap: 360 },
     ],
     connected: [
-      { f: N.E5, d: 60, g: 0.07, t: 'sine' },
-      { f: N.G5, d: 70, g: 0.07, t: 'sine', gap: 12 },
-      { f: N.C6, d: 170, g: 0.08, t: 'sine', gap: 20 },
+      { f: N.E5, d: 70, g: 0.18, t: 'sine' },
+      { f: N.G5, d: 80, g: 0.2, t: 'sine', gap: 14 },
+      { f: N.C6, d: 200, g: 0.24, t: 'sine', gap: 20 },
     ],
     endSweep: { from: N.C6, to: N.C4, dur: 260 },
     endTail: { f: N.G3, d: 140, t: 'sine' },
@@ -371,13 +380,41 @@ function getFx() {
   return FX[soundPackId] || FX.signal;
 }
 
-export function setSoundPrefs({ enabled, volume, soundPack, melodyPack } = {}) {
+export function setSoundPrefs({
+  enabled,
+  volume,
+  notifyVolume,
+  callVolume,
+  soundPack,
+  melodyPack,
+} = {}) {
   if (typeof enabled === 'boolean') soundsEnabled = enabled;
   if (typeof volume === 'number' && Number.isFinite(volume)) {
     soundsVolume = Math.max(0, Math.min(1, volume));
   }
+  if (typeof notifyVolume === 'number' && Number.isFinite(notifyVolume)) {
+    notifySoundsVolume = Math.max(0, Math.min(1, notifyVolume));
+  }
+  if (typeof callVolume === 'number' && Number.isFinite(callVolume)) {
+    callSoundsVolume = Math.max(0, Math.min(1, callVolume));
+  }
   if (soundPack) soundPackId = normalizePack(soundPack, SOUND_PACK_IDS, 'signal');
   if (melodyPack) melodyPackId = normalizePack(melodyPack, MELODY_PACK_IDS, 'nest');
+}
+
+function withChannel(channel, fn) {
+  const prev = channelVolume;
+  channelVolume =
+    channel === 'call'
+      ? callSoundsVolume
+      : channel === 'notify'
+        ? notifySoundsVolume
+        : 1;
+  try {
+    return fn();
+  } finally {
+    channelVolume = prev;
+  }
 }
 
 export async function ensureAudioReady() {
@@ -407,7 +444,7 @@ function canPlay(force = false) {
 
 function masterGain(ctx, peak = 0.2) {
   const g = ctx.createGain();
-  g.gain.value = peak * soundsVolume;
+  g.gain.value = peak * soundsVolume * channelVolume;
   g.connect(ctx.destination);
   return g;
 }
@@ -489,12 +526,20 @@ function playNoiseBurst(durationMs, gain = 0.06, force = false) {
   src.start();
 }
 
+function ringCycleMs(seq) {
+  let ms = 80;
+  for (const step of seq || []) {
+    ms += (step.d || 0) + (step.gap || 0);
+  }
+  return Math.max(900, ms);
+}
+
 function tickIncomingRing(force = false) {
-  playSequence(getMelody().ring, 0.11, force);
+  withChannel('call', () => playSequence(getMelody().ring, 0.42, force));
 }
 
 function tickOutgoingRing(force = false) {
-  playSequence(getMelody().dial, 0.09, force);
+  withChannel('call', () => playSequence(getMelody().dial, 0.18, force));
 }
 
 export function stopIncomingRing() {
@@ -547,12 +592,18 @@ function buildHandlers() {
     incomingCall: () => {
       stopIncomingRing();
       tickIncomingRing();
-      incomingRingTimer = setInterval(() => tickIncomingRing(), melodyPackId === 'grid' ? 1400 : 1600);
+      incomingRingTimer = setInterval(
+        () => tickIncomingRing(),
+        ringCycleMs(getMelody().ring),
+      );
     },
     outgoingCall: () => {
       stopOutgoingRing();
       tickOutgoingRing();
-      outgoingRingTimer = setInterval(() => tickOutgoingRing(), melodyPackId === 'grid' ? 1200 : 1400);
+      outgoingRingTimer = setInterval(
+        () => tickOutgoingRing(),
+        ringCycleMs(getMelody().dial),
+      );
     },
     callConnected: () => {
       stopAllRings();
@@ -601,23 +652,35 @@ export async function preview(name) {
 
   refreshHandlers();
   const force = true;
+  const isCall = name === 'incomingCall' || name === 'outgoingCall' || name === 'callConnected' || name === 'callEnd';
+  const channel = isCall ? 'call' : name === 'notify' || name === 'messageReceived' || name === 'peerOnline' ? 'notify' : 'ui';
 
   try {
-    if (name === 'incomingCall') {
-      tickIncomingRing(force);
-      return true;
-    }
-    if (name === 'outgoingCall') {
-      tickOutgoingRing(force);
-      return true;
-    }
+    return withChannel(channel, () => {
+      if (name === 'incomingCall') {
+        stopIncomingRing();
+        tickIncomingRing(force);
+        let n = 0;
+        const cycle = ringCycleMs(getMelody().ring);
+        incomingRingTimer = setInterval(() => {
+          tickIncomingRing(force);
+          n += 1;
+          if (n >= 3) stopIncomingRing();
+        }, cycle);
+        return true;
+      }
+      if (name === 'outgoingCall') {
+        tickOutgoingRing(force);
+        return true;
+      }
 
-    const fn = handlers[name];
-    if (typeof fn === 'function') {
-      fn();
-      return true;
-    }
-    return false;
+      const fn = handlers[name];
+      if (typeof fn === 'function') {
+        fn();
+        return true;
+      }
+      return false;
+    });
   } finally {
     soundsEnabled = prevEnabled;
     soundsVolume = prevVol;
@@ -627,49 +690,49 @@ export async function preview(name) {
 export const sounds = {
   incomingCall() {
     refreshHandlers();
-    handlers.incomingCall();
+    withChannel('call', () => handlers.incomingCall());
   },
   stopIncomingRing,
   outgoingCall() {
     refreshHandlers();
-    handlers.outgoingCall();
+    withChannel('call', () => handlers.outgoingCall());
   },
   stopOutgoingRing,
   callConnected() {
     refreshHandlers();
-    handlers.callConnected();
+    withChannel('call', () => handlers.callConnected());
   },
   callEnd() {
     refreshHandlers();
-    handlers.callEnd();
+    withChannel('call', () => handlers.callEnd());
   },
   messageSent() {
     refreshHandlers();
-    handlers.messageSent();
+    withChannel('notify', () => handlers.messageSent());
   },
   messageReceived() {
     refreshHandlers();
-    handlers.messageReceived();
+    withChannel('notify', () => handlers.messageReceived());
   },
   peerOnline() {
     refreshHandlers();
-    handlers.peerOnline();
+    withChannel('notify', () => handlers.peerOnline());
   },
   peerOffline() {
     refreshHandlers();
-    handlers.peerOffline();
+    withChannel('notify', () => handlers.peerOffline());
   },
   notify() {
     refreshHandlers();
-    handlers.notify();
+    withChannel('notify', () => handlers.notify());
   },
   groupInvite() {
     refreshHandlers();
-    handlers.groupInvite();
+    withChannel('notify', () => handlers.groupInvite());
   },
   groupCallInvite() {
     refreshHandlers();
-    handlers.groupCallInvite();
+    withChannel('call', () => handlers.groupCallInvite());
   },
   meshPing() {
     refreshHandlers();
