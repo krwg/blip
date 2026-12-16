@@ -27,6 +27,10 @@ pub async fn save_config_cmd(
     }
     save_config(&state.app_data, &config)?;
     *state.config.write().await = config.clone();
+    // Drop newly blocked peers from discovery so they do not linger in UI.
+    if !config.blocked_peer_ids.is_empty() {
+        let _ = state.discovery.remove_peers(&config.blocked_peer_ids).await;
+    }
     // Keep OS autostart in sync with Settings → System.
     {
         use tauri_plugin_autostart::ManagerExt;

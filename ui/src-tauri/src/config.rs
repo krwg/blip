@@ -51,7 +51,7 @@ impl Default for BlipConfig {
             theme: "dark".into(),
             animated_bg_id: "none".into(),
             ui_sound_pack: "signal".into(),
-            ui_melody_pack: "mesh".into(),
+            ui_melody_pack: "nest".into(),
             ui_sounds_enabled: true,
             ui_sounds_volume: 0.7,
             global_shortcuts_enabled: true,
@@ -91,7 +91,16 @@ impl BlipConfig {
         if self.max_file_transfer_gb > 100 {
             self.max_file_transfer_gb = 100;
         }
-        // Ex-MESH+ packs are free in 3.0.0 Rust — no premium reset.
+        // CraftUI 1.0: English only for now; Signal + Nest packs.
+        self.language = "en".into();
+        if self.ui_sound_pack != "signal" && self.ui_sound_pack != "nest" {
+            self.ui_sound_pack = "signal".into();
+        }
+        if self.ui_melody_pack != "nest" {
+            self.ui_melody_pack = "nest".into();
+        }
+        self.animated_bg_id = "none".into();
+        self.accent_custom_hex = None;
     }
 }
 
@@ -121,7 +130,10 @@ pub fn save_config(app_data: &Path, cfg: &BlipConfig) -> Result<(), String> {
 }
 
 pub fn factory_reset(app_data: &Path) -> Result<BlipConfig, String> {
-    let fresh = BlipConfig::default();
+    use crate::identity::ensure_mesh_keys;
+    let mut fresh = BlipConfig::default();
+    ensure_mesh_keys(&mut fresh);
+    fresh.sanitize();
     save_config(app_data, &fresh)?;
     // Wipe auxiliary stores but keep directory.
     for name in ["avatar.png", "profile-gifs", "incoming-files", "chat-export"] {

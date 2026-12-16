@@ -62,6 +62,28 @@ impl Discovery {
         self.peers.read().await.get(&id).cloned()
     }
 
+    pub async fn remove_peer(&self, id: u8) -> bool {
+        let mut map = self.peers.write().await;
+        map.remove(&id).is_some()
+    }
+
+    pub async fn remove_peers(&self, ids: &[u8]) -> usize {
+        let n = {
+            let mut map = self.peers.write().await;
+            let mut n = 0;
+            for id in ids {
+                if map.remove(id).is_some() {
+                    n += 1;
+                }
+            }
+            n
+        };
+        if n > 0 {
+            self.publish_now().await;
+        }
+        n
+    }
+
     pub async fn peer_count(&self) -> usize {
         self.peers.read().await.len()
     }
