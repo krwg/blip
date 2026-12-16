@@ -52,16 +52,25 @@ Framing: `\n`-delimited JSON (same product shape; crypto may be simplified vs El
 | `ui/` | Vite + React + TS frontend |
 | `ui/src-tauri/` | Tauri 2 Rust backend |
 | `docs/TAURI-MIGRATION.md` | This map |
-| Electron `main/`, `renderer/`, `preload.cjs`, builder scripts | **Deleted (P12 cutover)** |
+| Electron `main/`, builder scripts | **Removed (runtime cutover)** |
+| `renderer/` + `shared/` | **Restored as UI source of truth to port into React** |
 
-## Electron paths removed at cutover
+## Cutover reality check
+
+P12 removed the **Electron runtime** (`main/`, preload, electron-builder). That was correct for leaving Electron.
+
+It was **wrong** to treat the thin `ui/src/App.tsx` scaffold as the product UI. The real NestUI lives in **`renderer/`** (vanilla JS/CSS). Target work:
+
+1. Keep `renderer/` + `shared/` in-tree as the reference implementation.
+2. Port screens/styles/i18n from `renderer/` into `ui/src` (React), wiring the same flows through Rust/`blip` API.
+3. Do **not** invent a parallel minimal app — migrate feature-by-feature.
+
+## Electron runtime paths removed
 
 - `main/` (Electron main process) — **removed**
-- `preload.cjs`, `shared/` (Electron bridge / legacy shared) — **removed**
-- `renderer/` (legacy vanilla UI) — **removed**
-- `electron-builder.yml`, `scripts/*` Electron pack/dev helpers — **removed**
-- Root Electron deps — replaced by thin root `package.json` → `ui/` + Cargo
-- Legacy Vite multi-page Electron entries — **removed**
+- `preload.cjs`, `electron-builder.yml`, `scripts/*` Electron pack/dev helpers — **removed**
+- Root Electron deps — thin root `package.json` → `ui/` + Cargo
+- `renderer/` / `shared/` — **kept** (UI to port; not deleted going forward)
 
 ## Architecture (target)
 
