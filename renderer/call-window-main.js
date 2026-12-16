@@ -249,12 +249,16 @@ async function boot() {
     }
   });
 
+  // Tauri bridge attaches listen() asynchronously — wait a tick so
+  // call-outgoing / incoming-call are not flushed before handlers exist.
+  await new Promise((r) => setTimeout(r, 120));
   window.__blipCallReady = true;
-  window.blip.reportCallWindowReady?.();
+  await window.blip.reportCallWindowReady?.();
 }
 
-boot().catch((e) => {
+boot().catch(async (e) => {
   console.error(e);
+  await new Promise((r) => setTimeout(r, 120));
   window.__blipCallReady = true;
-  window.blip?.reportCallWindowReady?.();
+  await window.blip?.reportCallWindowReady?.();
 });

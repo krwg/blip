@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 
 declare module "*.css";
+declare module "@craft/*.css";
+declare module "@craft/call-window-main.js";
 
 declare module "*blip-bridge.js";
 

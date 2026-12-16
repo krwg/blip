@@ -429,6 +429,8 @@ pub fn is_allowed_type(ty: &str) -> bool {
             | "receipt"
             | "reaction"
             | "typing"
+            | "message-pin"
+            | "message-edit"
             | "ping"
             | "pong"
             | "call-offer"
@@ -441,9 +443,13 @@ pub fn is_allowed_type(ty: &str) -> bool {
             | "call-renegotiate-answer"
             | "file-offer"
             | "file-chunk"
+            | "file-chunks-batch"
             | "file-done"
             | "file-abort"
             | "clipboard-push"
+            | "avatar-share"
+            | "profile-gif-share"
+            | "profile-gif-request"
     )
 }
 

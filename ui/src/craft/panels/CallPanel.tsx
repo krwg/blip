@@ -59,7 +59,7 @@ export function CallPanel({ ctx }: { ctx: CraftPanelCtx }) {
 
   return (
     <SettingsPanel className="settings-panel--call">
-      <PanelTitle hint="Media path is still WIP on Tauri — devices and quality prefs are saved.">
+      <PanelTitle hint="Mic, speakers, and stream quality for 1:1 calls over the LAN mesh.">
         Call
       </PanelTitle>
       <Field label="Microphone">

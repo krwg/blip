@@ -49,7 +49,7 @@ export default defineConfig(async () => ({
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),
-        call: resolve(rendererRoot, "call-window.html"),
+        call: resolve(__dirname, "call-window.html"),
       },
     },
   },

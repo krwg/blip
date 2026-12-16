@@ -1,3 +1,4 @@
+mod calls;
 mod commands;
 mod config;
 mod files;
@@ -115,7 +116,8 @@ pub fn run() {
             });
             tauri::async_runtime::spawn(async move {
                 while let Ok(msg) = inbound.recv().await {
-                    let _ = handle_mesh.emit("tcp-message", msg);
+                    let _ = calls::route_inbound_call(&handle_mesh, &msg);
+                    let _ = handle_mesh.emit("tcp-message", &msg);
                 }
             });
             tauri::async_runtime::spawn(async move {
@@ -161,6 +163,22 @@ pub fn run() {
             commands::receive_file_abort,
             commands::read_outgoing_chunk,
             commands::new_id,
+            calls::open_call_outgoing,
+            calls::close_call_window,
+            calls::report_call_window_ready,
+            calls::is_voice_call_active,
+            calls::initiate_call,
+            calls::call_accept,
+            calls::call_reject,
+            calls::call_candidate,
+            calls::call_hangup,
+            calls::call_state,
+            calls::call_renegotiate,
+            calls::call_renegotiate_answer,
+            calls::report_call_local_state,
+            calls::report_missed_call,
+            calls::call_window_toggle_fullscreen,
+            calls::call_window_is_fullscreen,
         ])
         .run(tauri::generate_context!())
         .expect("error while running BLIP");

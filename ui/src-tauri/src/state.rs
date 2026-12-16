@@ -1,3 +1,4 @@
+use crate::calls::CallHub;
 use crate::config::{load_config, save_config, BlipConfig};
 use crate::files::FileReceiveStore;
 use crate::identity::ensure_mesh_keys;
@@ -13,6 +14,7 @@ pub struct AppState {
     pub discovery: Arc<Discovery>,
     pub mesh: Arc<TcpMesh>,
     pub files: Arc<FileReceiveStore>,
+    pub calls: Arc<CallHub>,
 }
 
 impl AppState {
@@ -30,6 +32,7 @@ impl AppState {
             discovery,
             mesh,
             files: Arc::new(FileReceiveStore::new()),
+            calls: Arc::new(CallHub::default()),
         }
     }
 }

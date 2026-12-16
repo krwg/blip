@@ -89,16 +89,22 @@ function stub(name, value = null) {
 
 function onEvent(eventName, cb) {
   let unlisten = () => {};
-  void listen(eventName, (e) => cb(e.payload)).then((fn) => {
-    unlisten = fn;
-  });
-  return () => {
+  const ready = listen(eventName, (e) => cb(e.payload))
+    .then((fn) => {
+      unlisten = fn;
+    })
+    .catch((err) => {
+      console.warn(`[blip-bridge] listen ${eventName}`, err);
+    });
+  const off = () => {
     try {
       unlisten();
     } catch {
       /* ignore */
     }
   };
+  off.ready = ready;
+  return off;
 }
 
 function mergeConfig(raw) {
@@ -256,7 +262,7 @@ const blipApi = {
   getAppMetadata: () => invoke("get_app_metadata"),
   getAppIconUrl: stub("getAppIconUrl", null),
   getAppIconVariants: stub("getAppIconVariants", [{ id: "default", label: "Default" }]),
-  isVoiceCallActive: stub("isVoiceCallActive", false),
+  isVoiceCallActive: () => invoke("is_voice_call_active"),
 
   getAvatarDataUrl: stub("getAvatarDataUrl", null),
   saveAvatar: stub("saveAvatar", { ok: false }),
@@ -315,23 +321,77 @@ const blipApi = {
 
   getGithubReleases: stub("getGithubReleases", { ok: true, releases: [] }),
   sendTcpMessage: (payload) => invoke("send_tcp_message", { payload }),
-  initiateCall: stub("initiateCall", { ok: false, error: "call window WIP on Tauri" }),
-  callAccept: stub("callAccept", { ok: false }),
-  callReject: stub("callReject", { ok: false }),
-  callCandidate: stub("callCandidate", { ok: false }),
-  callHangup: stub("callHangup", { ok: false }),
-  callState: stub("callState", { ok: false }),
-  reportCallLocalState: stub("reportCallLocalState", { ok: false }),
-  reportMissedCall: stub("reportMissedCall", { ok: false }),
+  initiateCall: (payload) =>
+    invoke("initiate_call", {
+      payload: {
+        to: Number(payload?.to),
+        sdp: payload?.sdp,
+        video: payload?.video !== false,
+      },
+    }),
+  callAccept: (payload) =>
+    invoke("call_accept", {
+      payload: { to: Number(payload?.to), sdp: payload?.sdp },
+    }),
+  callReject: (payload) =>
+    invoke("call_reject", { payload: { to: Number(payload?.to) } }),
+  callCandidate: (payload) =>
+    invoke("call_candidate", {
+      payload: {
+        to: Number(payload?.to),
+        candidate: payload?.candidate?.toJSON?.() ?? payload?.candidate,
+      },
+    }),
+  callHangup: (payload) =>
+    invoke("call_hangup", { payload: { to: Number(payload?.to) } }),
+  callState: (payload) =>
+    invoke("call_state", {
+      payload: {
+        to: Number(payload?.to),
+        muted: !!payload?.muted,
+        deafened: !!payload?.deafened,
+        videoEnabled: !!payload?.videoEnabled,
+        screenSharing: !!payload?.screenSharing,
+      },
+    }),
+  reportCallLocalState: (payload) =>
+    invoke("report_call_local_state", { payload: payload || {} }),
+  reportMissedCall: (payload) =>
+    invoke("report_missed_call", {
+      payload: {
+        peerId: Number(payload?.peerId ?? payload?.peer_id),
+        reason: payload?.reason || "missed",
+        video: !!payload?.video,
+      },
+    }),
   onMissedCall: (cb) => onEvent("missed-call", cb),
-  callRenegotiate: stub("callRenegotiate", { ok: false }),
-  callRenegotiateAnswer: stub("callRenegotiateAnswer", { ok: false }),
+  callRenegotiate: (payload) =>
+    invoke("call_renegotiate", {
+      payload: { to: Number(payload?.to), sdp: payload?.sdp },
+    }),
+  callRenegotiateAnswer: (payload) =>
+    invoke("call_renegotiate_answer", {
+      payload: { to: Number(payload?.to), sdp: payload?.sdp },
+    }),
   pingPeer: (blipId) => invoke("ping_peer", { blipId: Number(blipId) }),
   checkIdConflict: (blipId) =>
     invoke("check_id_conflict", { blipId: Number(blipId) }),
   dialPeer: (blipId) => invoke("dial_peer", { blipId: Number(blipId) }),
-  openCallOutgoing: stub("openCallOutgoing", { ok: false }),
-  closeCallWindow: stub("closeCallWindow", { ok: true }),
+  openCallOutgoing: (payload) =>
+    invoke("open_call_outgoing", {
+      req: {
+        peerId: Number(payload?.peerId ?? payload?.peer_id),
+        video: payload?.video !== false,
+      },
+    }),
+  closeCallWindow: () => invoke("close_call_window"),
+  reportCallWindowReady: () => invoke("report_call_window_ready"),
+  callWindowMinimize: () => invoke("window_minimize"),
+  callWindowMaximize: () => invoke("window_maximize"),
+  callWindowToggleFullscreen: () => invoke("call_window_toggle_fullscreen"),
+  callWindowIsFullscreen: () => invoke("call_window_is_fullscreen"),
+  callWindowToggleFullScreen: () => invoke("call_window_toggle_fullscreen"),
+  callWindowIsFullScreen: () => invoke("call_window_is_fullscreen"),
   checkForUpdates: stub("checkForUpdates", { ok: true, upToDate: true }),
   quitAndInstall: stub("quitAndInstall", { ok: false }),
   showMessageNotification: async (payload) => {
@@ -378,8 +438,17 @@ const blipApi = {
   onIncomingCall: (cb) => onEvent("incoming-call", cb),
   onCallOutgoing: (cb) => onEvent("call-outgoing", cb),
   onCallAnswer: (cb) => onEvent("call-answer", cb),
+  onCallCandidate: (cb) => onEvent("call-candidate", cb),
+  onCallRejected: (cb) => onEvent("call-rejected", cb),
+  onCallEnded: (cb) => onEvent("call-ended", cb),
+  onCallState: (cb) => onEvent("call-state", cb),
+  onCallRenegotiate: (cb) => onEvent("call-renegotiate", cb),
+  onCallRenegotiateAnswer: (cb) => onEvent("call-renegotiate-answer", cb),
   onGlobalNavigate: (cb) => onEvent("global-navigate", cb),
   onGlobalToggleDnd: (cb) => onEvent("global-toggle-dnd", cb),
+  onGlobalHangup: (cb) => onEvent("global-hangup", cb),
+  onOverlayToggleMute: (cb) => onEvent("overlay-toggle-mute", cb),
+  onCallPttHeld: (cb) => onEvent("call-ptt-held", cb),
   onFileSendProgress: (cb) => onEvent("file-send-progress", cb),
   onBeaconIngestProgress: (cb) => onEvent("beacon-ingest-progress", cb),
   onBeaconOpenSeed: (cb) => onEvent("beacon-open-seed", cb),
@@ -438,15 +507,13 @@ const blipApi = {
     }
   },
 
-  openGroupCall: stub("openGroupCall", { ok: false }),
+  openGroupCall: stub("openGroupCall", { ok: false, error: "group call WIP on Tauri" }),
   openGroupCallIncoming: stub("openGroupCallIncoming", { ok: false }),
   leaveGroupCall: stub("leaveGroupCall", { ok: false }),
   closeGroupCallWindow: stub("closeGroupCallWindow", { ok: true }),
   getGroupForCall: stub("getGroupForCall", null),
   getForegroundPresence: stub("getForegroundPresence", null),
   overlayPushStats: stub("overlayPushStats", { ok: false }),
-  callWindowToggleFullscreen: stub("callWindowToggleFullscreen", { ok: false }),
-  callWindowIsFullscreen: stub("callWindowIsFullscreen", false),
   newId: () => invoke("new_id"),
 };
 

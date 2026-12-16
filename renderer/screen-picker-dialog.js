@@ -2,24 +2,29 @@ import { t } from './i18n.js';
 import { BlipErrorCode } from '../shared/blip-errors.js';
 import { formatBlipErrorToast } from './blip-error-hints.js';
 import { showAppToast } from './toasts.js';
+import { DISPLAY_MEDIA_SOURCE_ID } from './display-capture.js';
 
 export async function openScreenPickerDialog() {
-  if (!window.blip?.listDisplaySources) return null;
-
-  let sources;
-  try {
-    sources = await window.blip.listDisplaySources();
-  } catch (err) {
-    const toast = formatBlipErrorToast(err, { titleKey: 'call.share_failed' });
-    showAppToast({
-      title: `${toast.title} (${toast.code})`,
-      body: toast.hint,
-      variant: 'danger',
-      durationMs: 5000,
-    });
-    return null;
+  let sources = null;
+  if (window.blip?.listDisplaySources) {
+    try {
+      sources = await window.blip.listDisplaySources();
+    } catch (err) {
+      const toast = formatBlipErrorToast(err, { titleKey: 'call.share_failed' });
+      showAppToast({
+        title: `${toast.title} (${toast.code})`,
+        body: toast.hint,
+        variant: 'danger',
+        durationMs: 5000,
+      });
+      return null;
+    }
   }
   if (!sources?.length) {
+    // Tauri / browsers: OS picker via getDisplayMedia (no Electron source list).
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getDisplayMedia) {
+      return { sourceId: DISPLAY_MEDIA_SOURCE_ID, withAudio: true };
+    }
     const toast = formatBlipErrorToast(BlipErrorCode.CAPTURE_PICKER_EMPTY, {
       titleKey: 'call.picker_empty',
     });
