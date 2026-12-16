@@ -191,11 +191,16 @@ export function createChatHubView({
         return a.blipId - b.blipId;
       });
     if (rows.length === 0 && groups.length === 0) {
+      wrap.classList.add('chat-hub-view--empty');
+      const slot = document.createElement('div');
+      slot.className = 'chat-hub-empty-slot';
       const empty = document.createElement('p');
-      empty.className = 'hint';
+      empty.className = 'hint chat-hub-empty';
       empty.dataset.i18n = 'chat.no_chats';
       empty.textContent = t('chat.no_chats');
-      list.appendChild(empty);
+      slot.appendChild(empty);
+      wrap.append(title, slot);
+      return wrap;
     } else if (rows.length > 0) {
       rows.forEach((row) => {
         const peer = findPeerByBlipId(row.blipId);
