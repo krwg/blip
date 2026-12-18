@@ -2,227 +2,115 @@
 
 # BLIP
 
-**P2P-мессенджер для локальных сетей.** Без облака, без серверов, без аккаунтов.  
-Текст, голос и видео между машинами в одной LAN или VPN. Выберите ID от 1 до 64, откройте BLIP на двух машинах — они найдут друг друга.
+BLIP — десктопный мессенджер без серверов для машин в одной LAN или VPN: текст, файлы и звонки WebRTC без аккаунтов и инфраструктуры. Пиры находят друг друга через UDP-broadcast и mDNS; каждая пара говорит по одной зашифрованной TCP-сессии. До 64 участников в сети (ID 1–64).
 
-*You're on the grid. You're the signal.*
-
-[![Release](https://img.shields.io/github/v/release/krwg/blip?style=for-the-badge&labelColor=0a0a0a&color=00ffc8)](https://github.com/krwg/blip/releases)
-[![Downloads](https://img.shields.io/github/downloads/krwg/blip/total?style=for-the-badge&labelColor=0a0a0a&color=00ffc8&logo=github)](https://github.com/krwg/blip/releases)
-[![License](https://img.shields.io/badge/License-MIT-00ffc8?style=for-the-badge&labelColor=0a0a0a)](LICENSE)
-[![P2P](https://img.shields.io/badge/P2P-LAN%20%2F%20VPN-00ffc8?style=for-the-badge&labelColor=0a0a0a)]()
-[![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%2012%2B%20%7C%20Linux-0078D6?style=for-the-badge&labelColor=0a0a0a)]()
+[![Stable](https://img.shields.io/github/v/release/krwg/blip?label=stable)](https://github.com/krwg/blip/releases/latest)
+[![Rust beta](https://img.shields.io/github/v/release/krwg/blip?include_prereleases&filter=*beta*&label=Rust%20beta)](https://github.com/krwg/blip/releases?q=prerelease%3Atrue)
+[![Downloads](https://img.shields.io/github/downloads/krwg/blip/total)](https://github.com/krwg/blip/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/krwg/blip/ci.yml?branch=main)](https://github.com/krwg/blip/actions/workflows/ci.yml)
 
 [English](README.md) · [Сайт](https://krwg.github.io/blip/) · [Issues](https://github.com/krwg/blip/issues) · [Релизы](https://github.com/krwg/blip/releases)
 
 </div>
 
-**Переписывание на Rust.** Следующая крупная линейка носит кодовое имя **Rust**: оболочка и сетевой стек переносятся на **Tauri 2 + Rust** (NestUI остаётся в webview). **[3.0.0-beta.1](https://github.com/krwg/blip/releases/tag/v3.0.0-beta.1)** — открытая **тестовая** сборка, а не «готовый» публичный 3.0; ставьте её, если хотите ранний доступ и готовы к дырам. Последний **стабильный** релиз — **[2.0.3 «Morse»](https://github.com/krwg/blip/releases/tag/v2.0.3)** (Electron): для обычной работы ставьте его.
-
-## Зачем BLIP
-
-Большинству мессенджеров нужны аккаунт и сервер где-то в сети. Это плохо подходит, когда нужно поговорить с человеком за соседним столом, с друзьями в Hamachi или Radmin VPN, или когда LAN есть, а интернета нет.
-
-BLIP обходится без сервера. Ваша личность — номер от 1 до 64. Участники находят друг друга в самой сети, сообщения идут напрямую.
-
-## Возможности
-
-То, ради чего сделан BLIP (стабильная **2.0.3**, если не сказано иначе). Платных подписок и гейтов больше нет — базовые mesh-инструменты бесплатны.
-
-| Возможность | Описание |
-|-------------|----------|
-| **BLIP ID** | Номер на сетке **8×8** (1–64); конфликты проверяются по TCP |
-| **Обнаружение** | UDP `42069` + запасной mDNS — без каталога серверов |
-| **Чат** | Сообщения по TCP, квитанции (✓/✓✓), реакции, правка/пин, картинки по LAN, ссылки, эмодзи, поиск **Ctrl+F**, экспорт, набор, непрочитанные |
-| **Группы** | Групповой чат, имя и аватар, **голосовые каналы** в community-виде |
-| **Избранное** | Звезда у пиров локально; выше в Peers и Chat |
-| **Присутствие** | Online / Away / Busy (+ свой статус в LAN) |
-| **Звонки** | Отдельные окна **1:1** и **групповых** звонков; WebRTC голос/видео |
-| **Демонстрация экрана** | Захват + theater, полноэкран (**F**), качество в Settings |
-| **Mesh Pulse** | Пульс LAN — автопинг, задержка под каждым пиром |
-| **Доверие и блок** | Подтверждение первого чата; локальный блок-лист; **Settings → Privacy** |
-| **Аватары** | 8×8 из BLIP ID; своя картинка; перегенерация в Settings |
-| **Темы / NestUI** | Pixel и Nest; светлая/тёмная; звуковые паки; DND глушит звуки UI |
-| **Файлы** | P2P в чате (чанки, лимит в Settings); drag & drop; групповые передачи |
-| **Буфер обмена** | Опциональная синхронизация по LAN — **Settings → Network** |
-| **Handshake** | Подписанный announce (Ed25519) + TCP mesh; блок-лист на хосте |
-| **Горячие клавиши** | В окне + опционально системные (**Alt+1–4**, из трея) |
-| **Языки** | Полный UI **EN / RU** на стабильной Electron-линейке |
-| **Settings** | Профиль, приватность, внешний вид, сеть, шорткаты, устройства, передачи, система |
-| **Окно** | Свой title bar, трей, close-to-tray, автозапуск |
-| **Обновления** | Автопроверка с GitHub Releases у упакованного Electron |
-| **Signal Corps** | Опциональный **PROJECTS** (Developer): Pad / Board / Canvas / clipboard по mesh |
-| **Overlay** | HUD звонка на стабильной линейке |
-| **Платформы** | Windows, **macOS 12+**, Linux (AppImage / deb в 2.x) |
-
-### Статус версий
+## Статус
 
 | Линейка | Роль |
 |---------|------|
-| **2.0.3 Morse** | **Стабильная** — полный Electron-набор выше; для повседневной работы |
-| **3.0.0-beta.1 Rust** | **Тестовый превью** — mesh на Tauri/Rust + NestUI; для фидбека, не feature-complete |
+| **[2.5.0 Spark](https://github.com/krwg/blip/releases/tag/v2.5.0)** | Стабильная — последний Electron-клиент; полный набор (группы, BEACON, SteamLAN, CraftUI/NestUI) |
+| **Rust 3.x (Tauri)** | Пререлиз — перепис mesh; актуальный тег смотрите на бейдже **Rust beta** |
 
-| Уже в Rust-бете | Пока только Electron / нет в бете |
-|-----------------|-----------------------------------|
-| Обнаружение, ЛС (текст, набор, реакции, правка/пин), чанки файлов | Группы, групповые звонки, voice channels |
-| Звонки 1:1 (WebRTC + сигнализация), screen share через OS-picker | Overlay, Signal Corps Projects |
-| Шифрованный TCP mesh, NestUI / CraftUI | Установщики Linux |
-| Windows x64/x86 + macOS 12+ (Intel и Apple silicon) | Полный RU UI (бета пока EN-first) |
+Для повседневной работы ставьте **2.5.0**. Rust — только если нужен ранний доступ и вы готовы к пробелам (на этом пути пока нет групп / BEACON / SteamLAN).
 
-## Тестирование на одном ПК
+## Быстрый старт
 
-| Способ | Чат/звонки? |
-|--------|-------------|
-| **Два окна BLIP на одном ПК** | **Нет** — оба занимают UDP `42069` и TCP `42070` |
-| **ВМ** с bridged-сетью | **Да** |
-| **Второе устройство** в той же Wi‑Fi | **Да** — лучше всего |
-| **Hamachi / Radmin / Tailscale** | **Да** |
-| **Телефон** | Мобильного приложения пока нет |
+1. Скачайте **2.5.0** с [Releases](https://github.com/krwg/blip/releases/tag/v2.5.0) (Windows 10/11, macOS 12+, Linux `.AppImage` / `.deb`).
+2. Разрешите в фаерволе **UDP 42069** и **TCP 42070**.
+3. Запустите BLIP на двух устройствах в одной LAN или VPN и выберите разные ID (1–64).
 
-## Установка
+Сборки пока без цифровой подписи. Windows SmartScreen / macOS Gatekeeper могут ругаться — *Подробнее → Выполнить в любом случае* или ПКМ → *Открыть*. Проверяйте загрузки по SHA-256:
 
-1. Откройте [Releases](https://github.com/krwg/blip/releases).
-2. Для обычной работы: **2.0.3**. Для раннего теста Rust: пререлиз **3.0.0-beta.1**.
-3. Установите, запустите, выберите свободный BLIP ID (1–64).
-4. Повторите на второй машине в той же LAN/VPN с другим ID.
+| Файл | SHA-256 |
+|------|---------|
+| `BLIP-Setup-2.5.0.exe` | `3dd355ecb6809a73aa2fb4d37d284e70722f85b926342e77bd81ac6db83b75a6` |
+| `BLIP-2.5.0-Portable.exe` | `d72868d2050b4c4739bd197b25f4aece7e19c4c95c54e8163782bfafe579462e` |
+| `BLIP-2.5.0-linux-x86_64.AppImage` | `4161a4fb1531093899ccaaaf9e3a3ca8a617902c3bde5853791f1f5c67a79069` |
+| `BLIP_2.5.0_linux_amd64.deb` | `aeb750b007a5291f1e1d17361073fab7b9207a8cd8d88c0cbb9a56fe340034c3` |
 
-Сборки пока не подписаны. Windows SmartScreen: *Подробнее → Выполнить в любом случае*. macOS Gatekeeper: правый клик → *Открыть* при первом запуске.
+Два процесса BLIP на одном ПК не заработают — оба занимают одни и те же порты. Нужна вторая машина, ВМ с bridged-сетью или VPN между хостами.
 
-Разрешите **UDP 42069** и **TCP 42070**, если пиры не появляются.
+## Чем BLIP отличается
+
+- Нет аккаунтов и центральных серверов — обнаружение только в вашей сети
+- Прямой mesh: чат, файлы и сигнализация звонков в одной TCP-сессии на пира
+- Звонки WebRTC без медиа-релея (пиры должны доставать друг друга)
+- Скины CraftUI (pixel) и NestUI; UI EN/RU на Electron-линейке
+- Опционально по LAN: группы, BEACON, SteamLAN, Signal Corps Projects
+
+Полный каталог: [docs/features.md](docs/features.md) (на английском).
 
 ## Как это устроено
 
 ```mermaid
 flowchart LR
-  subgraph Host["Десктоп-хост"]
+  subgraph Host["Хост"]
     UDP[UDP Discovery :42069]
     TCP[TCP Mesh :42070]
     MDNS[mDNS]
-    Bridge[IPC / events]
   end
-
-  subgraph UI["NestUI webview"]
+  subgraph UI["Интерфейс"]
     Nest[Chat / Peers / Dial]
     RTC[WebRTC]
   end
-
-  UDP --> Bridge
-  TCP --> Bridge
+  UDP --> Nest
+  TCP --> Nest
   MDNS --> UDP
-  Bridge <--> Nest
   Nest --> RTC
-  TCP -. signalling .-> RTC
+  TCP -. сигнализация .-> RTC
 ```
-
-**Личность.** BLIP ID 1–64. У устройства ключ Ed25519; объявления подписаны.
-
-**Обнаружение.** UDP `42069` + mDNS. В список — после валидного announce.
-
-**Mesh.** Чат, сигнализация звонка и чанки файлов — одно TCP-соединение на пира, порт `42070`. После handshake — шифрование (X25519 + AES-GCM). Входящие типы по allowlist.
-
-**Звонки.** Медиа — WebRTC. Offer / answer / ICE / hangup идут по mesh. Релея медиа нет — нужна прямая достижимость (LAN или VPN).
-
-### Порты
 
 | Порт | Назначение |
 |------|------------|
-| UDP `42069` | Объявление участников |
-| TCP `42070` | Handshake, чат, сигнализация звонка, файлы |
+| UDP `42069` | Анонс пиров |
+| TCP `42070` | Handshake, чат, сигнализация звонков, файлы |
 
-## Использование
+**Безопасность (Electron Spark).** У каждого устройства ключ Ed25519: им подписываются UDP-анонсы и TCP handshake. После handshake между Electron-пирами полезные данные идут через X25519 + AES-GCM. Доверие — TOFU: первый принятый ключ для BLIP ID запоминается; смена ключа у того же ID отклоняется, пока не сбросите known peers / не подтвердите заново.
 
-1. Запустите BLIP на каждой машине в одной сети (или VPN).
-2. Выберите свободный номер на сетке **8×8**.
-3. **SETTINGS** — имя, язык (стабильная сборка), тема, уведомления, устройства.
-4. **DIAL** — введите BLIP ID; **MESSAGE** открывает чат, **CALL** — звонок.
-5. **PEERS** — онлайн-список с Mesh Pulse; клик — чат; ПКМ — метка, ping, блок.
-6. **CHAT** — набор, непрочитанные, поиск **Ctrl+F**; на стабильной линейке — группы в хабе.
-7. **Звонки 1:1** — отдельное окно: **M** mute, **D** deafen, **S** screen share, **F** fullscreen, **Esc** сброс.
-8. **Profile / System** — аватар; опционально автозапуск / close-to-tray.
+BLIP ID 1–64 — это номер для набора, а не криптографическая личность: любой хост в подсети может занять свободный номер. Подпись мешает подделать анонс уже известного пира, но не защищает от злонамеренного узла в LAN; первый контакт уязвим к MITM, пока TOFU не закрепит ключ. Сессии со стеком Rust beta после TOFU идут по переходному plaintext-мосту — см. заметки к 2.5.0.
 
-## Горячие клавиши
+## Ограничения
 
-| Область | Клавиши | Действие |
-|---------|---------|----------|
-| Главное | **Alt+1–4** | Dial / Peers / Chat / Settings |
-| Главное | **Ctrl+,** | Settings |
-| Главное | **Ctrl+F** | Поиск в открытом чате |
-| Главное (опц. глобально) | То же + **Ctrl+Shift+D** (DND) | Из трея — в Settings → Shortcuts |
-| Окно звонка | **M** / **D** / **S** / **F** | Mute / deafen / share / fullscreen |
-| Окно звонка | **Enter** | Принять входящий |
-| Окно звонка | **Esc** | Завершить |
-
-## Стек
-
-| Слой | Стабильная (2.0.3) | Rust-бета (3.0) |
-|------|--------------------|-----------------|
-| Оболочка | Electron | **Tauri 2** |
-| Сеть | Node (main) | **Rust** (UDP / TCP / mDNS) |
-| UI | NestUI (`renderer/`) | NestUI + CraftUI в webview |
-| Сборщик | Vite | Vite (`ui/`) |
-| Медиа | WebRTC | WebRTC |
+- Фиксированные порты; один запущенный экземпляр на машину
+- Нет релея и обхода NAT — один L2-сегмент или VPN, который связывает пиров
+- Установщики без подписи (см. таблицу SHA-256 выше)
+- Только десктоп (мобильного клиента нет)
 
 ## Сборка из исходников
 
-**Rust-бета (текущий `main`):**
+Стабильный Electron — тег [`v2.5.0`](https://github.com/krwg/blip/tree/v2.5.0) / ветка `release/2.5.0-spark`. Текущий `main` — Tauri/Rust-бета:
 
 ```bash
 git clone https://github.com/krwg/blip.git
 cd blip/ui
 npm ci
-npm run tauri:dev      # десктоп (dev)
-npm run tauri:build    # установщики под вашу ОС
+npm run tauri:dev
 ```
 
 Нужны Rust stable, Node (см. `.nvmrc`) и [зависимости Tauri 2](https://v2.tauri.app/start/prerequisites/). См. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Состав репозитория
-
-| Путь | Содержимое |
-|------|------------|
-| `ui/` | Хост Tauri 2 — npm/tauri отсюда |
-| `renderer/` | NestUI (чат, звонки, настройки, стили) |
-| `shared/` | Общие хелперы / контракты |
-| `docs/` | Архитектура, упаковка, релиз-ноты |
-| `build/` | Иконки и ассеты сборки |
-
-## Токены дизайна
-
-| Токен | Значение |
-|-------|----------|
-| Background | `#0a0a0a` |
-| Accent | `#00ffc8` |
-| Danger | `#ff3366` |
-| Borders | `2px solid` |
-| Radius | **0** (pixel); у NestUI — мягкое стекло |
-
-## Известные шероховатости
-
-- **Бета 3.0** — для теста: групп, overlay, Signal Corps и Linux в Tauri-сборке пока нет.
-- Пиры должны достучаться по UDP `42069` и TCP `42070` (один L2 или объединяющий VPN).
-- Один экземпляр на машину.
-- Неподписанные установщики могут ругаться SmartScreen / Gatekeeper.
-
-## Если что-то не работает
-
-**Пиры не видны.** Один сегмент или одна VPN; разрешите UDP `42069` + TCP `42070`; не запускайте два экземпляра на одном ПК.
-
-**Звонок не соединяется.** Оба онлайн с Mesh Pulse; один сегмент сети (на стабильном Electron при multi-subnet VPN — STUN/TURN в Settings).
-
-**Установщик заблокирован.** См. заметки в «Установка».
-
-**Нет функции в бете 3.0.** Смотрите таблицу версий. Для полного набора берите **2.0.3** или [откройте issue](https://github.com/krwg/blip/issues).
-
-## Документы
+## Документация
 
 | | |
 |--|--|
+| [docs/features.md](docs/features.md) | Каталог возможностей (Spark) |
+| [docs/usage.md](docs/usage.md) | Обход интерфейса |
+| [docs/shortcuts.md](docs/shortcuts.md) | Горячие клавиши |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Типовые сбои |
+| [docs/stack.md](docs/stack.md) | Electron vs Tauri |
+| [docs/design-tokens.md](docs/design-tokens.md) | Токены CraftUI |
 | [CHANGELOG.md](CHANGELOG.md) | История версий |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Как участвовать |
-| [SECURITY.md](SECURITY.md) | Уязвимости |
-| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Правила сообщества |
-| [docs/](docs/) | Архитектура и заметки |
-| [Releases](https://github.com/krwg/blip/releases) | Установщики и релиз-ноты |
+| [SECURITY.md](SECURITY.md) | Сообщения об уязвимостях |
 
 ## Лицензия
 
