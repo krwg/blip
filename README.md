@@ -2,8 +2,6 @@
 
 <img src="docs/og-image.png" alt="BLIP — The internet is down. The LAN isn't." width="840" />
 
-# BLIP
-
 BLIP is a serverless desktop messenger for machines on one LAN or VPN: text, files, and WebRTC calls with no accounts or infrastructure. Peers find each other via UDP broadcast and mDNS; each pair talks over one encrypted TCP session. Up to 64 peers per network (IDs 1–64).
 
 [![Stable](https://img.shields.io/github/v/release/krwg/blip?label=stable)](https://github.com/krwg/blip/releases/latest)
