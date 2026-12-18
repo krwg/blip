@@ -28,8 +28,43 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and publish macOS
-        run: npm run electron:publish:mac
+      - name: Build macOS
+        run: npm run electron:build:mac
+        env:
+          USE_HARD_LINKS: 'false'
+
+      - name: Upload macOS assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          USE_HARD_LINKS: 'false'
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(dist-electron/BLIP-*-mac-*.dmg dist-electron/BLIP-*-mac-*.zip)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "No macOS artifacts in dist-electron" >&2
+            ls -la dist-electron || true
+            exit 1
+          fi
+          if [ -f dist-electron/latest-mac.yml ]; then
+            assets+=(dist-electron/latest-mac.yml)
+          fi
+          gh release upload "$TAG" "${assets[@]}" --clobber
+
+          tmp=$(mktemp)
+          : > SHA256SUMS
+          if gh release download "$TAG" -p SHA256SUMS -O "$tmp" 2>/dev/null; then
+            while IFS= read -r line || [ -n "$line" ]; do
+              name=${line##* }
+              case "$name" in
+                BLIP-*-mac-*.dmg|BLIP-*-mac-*.zip) ;;
+                *) printf '%s\n' "$line" >> SHA256SUMS ;;
+              esac
+            done < "$tmp"
+          fi
+          for f in dist-electron/BLIP-*-mac-*.dmg dist-electron/BLIP-*-mac-*.zip; do
+            [ -f "$f" ] || continue
+            (cd dist-electron && shasum -a 256 "$(basename "$f")") >> SHA256SUMS
+          done
+          gh release delete-asset "$TAG" SHA256SUMS --yes || true
+          gh release upload "$TAG" SHA256SUMS
