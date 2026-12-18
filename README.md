@@ -5,7 +5,7 @@
 BLIP is a serverless desktop messenger for machines on one LAN or VPN: text, files, and WebRTC calls with no accounts or infrastructure. Peers find each other via UDP broadcast and mDNS; each pair talks over one encrypted TCP session. Up to 64 peers per network (IDs 1–64).
 
 [![Stable](https://img.shields.io/github/v/release/krwg/blip?label=stable)](https://github.com/krwg/blip/releases/latest)
-[![Rust beta](https://img.shields.io/github/v/release/krwg/blip?include_prereleases&filter=*beta*&label=Rust%20beta)](https://github.com/krwg/blip/releases?q=prerelease%3Atrue)
+[![Beta](https://img.shields.io/github/v/release/krwg/blip?include_prereleases&filter=*beta*&label=Rust%20beta)](https://github.com/krwg/blip/releases?q=prerelease%3Atrue)
 [![Downloads](https://img.shields.io/github/downloads/krwg/blip/total)](https://github.com/krwg/blip/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/krwg/blip/ci.yml?branch=main)](https://github.com/krwg/blip/actions/workflows/ci.yml)
