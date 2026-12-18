@@ -29,9 +29,19 @@ jobs:
         run: npm ci
 
       - name: Build macOS
-        run: npm run electron:build:mac
         env:
           USE_HARD_LINKS: 'false'
+        run: |
+          set -euo pipefail
+          npm run build
+          node scripts/sync-giphy-key.mjs
+          node scripts/sync-mesh-public-key.mjs
+          node scripts/sync-build-info.mjs
+          npm run build:icons
+          VERSION=$(node -p "require('./package.json').version")
+          npx electron-builder --mac dmg --arm64 --publish never --config.dmg.title="BLIP-${VERSION}-arm64"
+          npx electron-builder --mac dmg --x64 --publish never --config.dmg.title="BLIP-${VERSION}-x64"
+          npx electron-builder --mac zip --x64 --arm64 --publish never
 
       - name: Upload macOS assets
         env:
