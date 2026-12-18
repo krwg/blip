@@ -87,8 +87,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   macos:
-    # macos-13 (Intel) usually has shorter queues than arm64 macos-latest under capacity pressure.
-    runs-on: macos-13
+    # macos-14 has better capacity than macos-13 lately; still builds universal x64+arm64 for macOS 12+.
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
         with:

@@ -10,4 +10,10 @@
 
 ## Install
 
-Download the Windows installer from this release. macOS builds may ship separately if attached.
+| OS | File |
+|----|------|
+| Windows | `BLIP-Setup-2.5.0.exe`, `BLIP-2.5.0-Portable.exe` |
+| macOS 12+ | `BLIP-2.5.0-mac-arm64.dmg`, `BLIP-2.5.0-mac-x64.dmg` (+ zip / `latest-mac.yml` for auto-update) |
+| Linux | AppImage / deb when attached |
+
+Minimum macOS: **12.0**.
