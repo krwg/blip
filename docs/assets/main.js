@@ -5,7 +5,7 @@
   const REPO = "krwg/blip";
   const API_LATEST = `https://api.github.com/repos/${REPO}/releases/latest`;
   const API_LIST = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
-  const CACHE_KEY = "blip_releases_v3";
+  const CACHE_KEY = "blip_releases_v5";
   const CACHE_MS = 10 * 60 * 1000;
 
   const root = document.documentElement;
@@ -118,6 +118,11 @@
     }
   };
 
+  const formatVer = (tag) => {
+    const bare = String(tag || "").replace(/^v/i, "").trim();
+    return bare ? `[${bare}]` : "";
+  };
+
   const mapRelease = (j) => ({
     tag: j.tag_name,
     name: j.name || j.tag_name,
@@ -202,7 +207,7 @@
     const rel = currentRelease();
     const list = rel ? assetsForOs(rel.assets, selectedOs) : [];
     assetSelect.textContent = "";
-    if (tagEl) tagEl.textContent = rel ? rel.tag : "";
+    if (tagEl) tagEl.textContent = rel ? formatVer(rel.tag) : "";
     if (!list.length) {
       assetSelect.hidden = true;
       if (assetEmpty) assetEmpty.hidden = false;
@@ -283,8 +288,8 @@
   getReleases()
     .then(async (data) => {
       catalog = data;
-      const v = String((data.stable && data.stable.tag) || "").replace(/^v/i, "");
-      if (ver && v) ver.textContent = "v" + v;
+      const label = formatVer(data.stable && data.stable.tag);
+      if (ver && label) ver.textContent = label;
       if (btn) btn.textContent = T.dlOpen || "Download";
       if (betaCheck) betaCheck.disabled = !data.beta;
       paintSums(await loadSums(data.stable));

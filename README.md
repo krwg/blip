@@ -21,8 +21,8 @@ BLIP is a serverless desktop messenger for machines on one LAN or VPN: text, fil
 
 | Line | Role |
 |------|------|
-| **[Stable / Spark](https://github.com/krwg/blip/releases/latest)** | Last Electron client — full feature set (groups, BEACON, SteamLAN, CraftUI/NestUI). Version is on the **stable** badge. |
-| **Rust 3.x (Tauri)** | Pre-release mesh rewrite — newest tagged beta is on the **beta** badge |
+| **[Stable / Spark](https://github.com/krwg/blip/releases/latest)** **[2.5.0]** | Last Electron client — full feature set (groups, BEACON, SteamLAN, CraftUI/NestUI). |
+| **Rust (Tauri)** **[3.0.0-beta.2]** | Pre-release mesh rewrite — see the **beta** badge for the newest tag. |
 
 Day-to-day: install [the latest stable](https://github.com/krwg/blip/releases/latest). Try Rust only for early access; that path still lacks groups / BEACON / SteamLAN.
 

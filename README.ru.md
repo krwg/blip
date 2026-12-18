@@ -23,8 +23,8 @@ BLIP — десктопный мессенджер без серверов дл�
 
 | Линейка | Роль |
 |---------|------|
-| **[Stable / Spark](https://github.com/krwg/blip/releases/latest)** | Последний Electron-клиент — полный набор (группы, BEACON, SteamLAN, CraftUI/NestUI). Номер версии — на бейдже **stable**. |
-| **Rust 3.x (Tauri)** | Пререлиз переписа mesh — актуальный тег на бейдже **beta** |
+| **[Stable / Spark](https://github.com/krwg/blip/releases/latest)** **[2.5.0]** | Последний Electron-клиент — полный набор (группы, BEACON, SteamLAN, CraftUI/NestUI). |
+| **Rust (Tauri)** **[3.0.0-beta.2]** | Пререлиз переписа mesh — актуальный тег на бейдже **beta**. |
 
 Для повседневной работы ставьте [последний stable](https://github.com/krwg/blip/releases/latest). Rust — только для раннего доступа; на этом пути пока нет групп / BEACON / SteamLAN.
 

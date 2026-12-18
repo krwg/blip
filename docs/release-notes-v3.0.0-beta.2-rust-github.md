@@ -1,4 +1,4 @@
-# BLIP 3.0.0-beta.2 — Rust
+# BLIP [3.0.0-beta.2] — Rust
 
 **Pre-release · Tauri 2 + Rust**
 
@@ -62,9 +62,9 @@ The following features are not included in this beta: group calls, BEACON, Steam
 1. Install on two machines (or VMs) on the same LAN.
 2. Set different BLIP IDs → peers appear.
 3. Message + Call between them.
-4. Optional: one peer on Spark 2.5.0, one on this beta — confirm dial after TOFU.
+4. Optional: one peer on Spark [2.5.0], one on this beta — confirm dial after TOFU.
 
-A basic two-peer test is recommended: install on two LAN machines (or VMs), assign different BLIP IDs, confirm discovery, then exercise DMs, file transfer, and a 1:1 voice or video call. Optionally pair Electron Spark 2.5.0 with this Rust beta and verify discovery and dialing after TOFU.
+A basic two-peer test is recommended: install on two LAN machines (or VMs), assign different BLIP IDs, confirm discovery, then exercise DMs, file transfer, and a 1:1 voice or video call. Optionally pair Electron Spark [2.5.0] with this Rust beta and verify discovery and dialing after TOFU.
 
 ## Known limitations
 
