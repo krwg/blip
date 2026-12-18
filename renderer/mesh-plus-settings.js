@@ -196,34 +196,29 @@ export function buildSettingsMeshPlusPanel(state, onConfigChange) {
   frag.appendChild(activationCard);
 
   function syncActivationUi() {
-    const active = premiumTierEnabled(state.config);
-    statusPill.textContent = active ? t('mesh_plus.status_mesh_plus') : t('mesh_plus.status_free');
-    statusPill.classList.toggle('mesh-plus-tier-pill--active', active);
-    statusCard.classList.toggle('mesh-plus-status-card--active', active);
+    // 2.5.0 Spark — all former MESH+ features are free; no key UI.
+    statusPill.textContent = t('mesh_plus.status_mesh_plus');
+    statusPill.classList.add('mesh-plus-tier-pill--active');
+    statusCard.classList.add('mesh-plus-status-card--active');
     statusCard.classList.remove('mesh-plus-status-card--trust-unverified');
     statusCard.removeAttribute('title');
     statusCard.removeAttribute('data-i18n-title');
-    pixelHero.setSubscriptionActive(active);
-    carouselPixelStrip.setSubscriptionActive(active);
+    pixelHero.setSubscriptionActive(true);
+    carouselPixelStrip.setSubscriptionActive(true);
     pixelHero.hero
       .querySelector('.mesh-plus-pixel-banner__label')
       ?.classList.remove('mesh-plus-pixel-banner__label--unverified');
     carouselPixelStrip.strip
       .querySelector('.mesh-plus-pixel-banner__label')
       ?.classList.remove('mesh-plus-pixel-banner__label--unverified');
-    keyInput.classList.toggle('hidden', active);
-    keyLabel.classList.toggle('hidden', active);
-    activateBtn.classList.toggle('hidden', active);
-    revokeBtn.classList.toggle('hidden', !active);
-    if (active) {
-      feedback.textContent = state.config.meshPlusLicenseMasked
-        ? `${t('mesh_plus.active_ok')} · ${state.config.meshPlusLicenseMasked}`
-        : t('mesh_plus.active_ok');
-      feedback.classList.remove('mesh-plus-feedback--error');
-    } else {
-      feedback.textContent = t('mesh_plus.inactive_hint');
-      feedback.classList.remove('mesh-plus-feedback--error');
-    }
+    keyInput.classList.add('hidden');
+    keyLabel.classList.add('hidden');
+    activateBtn.classList.add('hidden');
+    revokeBtn.classList.add('hidden');
+    activationCard.classList.add('hidden');
+    feedback.textContent =
+      'BLIP 2.5.0 Spark includes all former MESH+ features for free. No license key needed.';
+    feedback.classList.remove('mesh-plus-feedback--error');
   }
 
   async function revokeLicense() {

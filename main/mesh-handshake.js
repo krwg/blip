@@ -166,27 +166,30 @@ export function handleMeshHandshakeMessage(msg, socket, ctx) {
     session.peerId = v.from;
     session.meshPubkey = v.meshPubkey;
 
-    const legacyPeer = !v.encryptedCapable;
+    const rustPeer = !!v.rustMesh;
+    const legacyPeer = !v.encryptedCapable || rustPeer;
     const ackBuilt = buildHandshakeAckPacket(
       config,
       config.blipId,
       v.meshPubkey,
       null,
       null,
-      { legacy: legacyPeer }
+      { legacy: legacyPeer, rustPeer }
     );
-    if (v.encryptedCapable) {
+    if (v.encryptedCapable && !rustPeer) {
       armSessionCipher(session, ackBuilt.ecdhPrivateKey, v.ecdhPubkey, 'responder');
     } else {
       session.encrypted = false;
       session.cipher = null;
       session.compat = true;
+      session.rustMesh = rustPeer;
     }
 
     session.authenticated = true;
     tcpServer?.registerConnection(v.from, socket);
     notePeerChannel(discovery, v.from, session.encrypted);
     if (legacyPeer) discovery?.notePeerCompat?.(v.from, true);
+    if (rustPeer) discovery?.notePeerRust?.(v.from, true);
 
     const nextConfig = rememberPeerPubkey(config, v.from, v.meshPubkey);
     if (nextConfig !== config) onConfigPatch?.({ knownPeerKeys: nextConfig.knownPeerKeys });
@@ -216,17 +219,20 @@ export function handleMeshHandshakeMessage(msg, socket, ctx) {
     session.peerId = v.from;
     session.meshPubkey = v.meshPubkey;
 
-    if (v.encryptedCapable && session.ecdhPrivateKey) {
+    if (v.encryptedCapable && session.ecdhPrivateKey && !v.rustMesh) {
       armSessionCipher(session, session.ecdhPrivateKey, v.ecdhPubkey, 'initiator');
     } else {
       session.encrypted = false;
       session.cipher = null;
       session.ecdhPrivateKey = null;
+      session.compat = true;
+      session.rustMesh = !!v.rustMesh;
     }
 
     session.authenticated = true;
     tcpServer?.registerConnection(v.from, socket);
     notePeerChannel(discovery, v.from, session.encrypted);
+    if (v.rustMesh) discovery?.notePeerRust?.(v.from, true);
 
     const nextConfig = rememberPeerPubkey(config, v.from, v.meshPubkey);
     if (nextConfig !== config) onConfigPatch?.({ knownPeerKeys: nextConfig.knownPeerKeys });
@@ -250,6 +256,7 @@ export function assertAuthenticated(socket, msg) {
 export function performOutboundHandshake(socket, config, expectedPeerId, discovery, opts = {}) {
   const softFail = !!opts.softFail;
   const legacy = !!opts.legacy;
+  const rustPeer = !!opts.rustPeer;
   const remoteIp = normalizePeerIp(socket.remoteAddress);
   const session = initInboundSession(socket, remoteIp);
 
@@ -329,7 +336,7 @@ export function performOutboundHandshake(socket, config, expectedPeerId, discove
 
     let built;
     try {
-      built = buildHandshakePacket(config, config.blipId, { legacy });
+      built = buildHandshakePacket(config, config.blipId, { legacy, rustPeer });
     } catch (err) {
       clearTimeout(timer);
       outboundWait.delete(socket);
@@ -343,10 +350,11 @@ export function performOutboundHandshake(socket, config, expectedPeerId, discove
       return;
     }
     session.ecdhPrivateKey = built.ecdhPrivateKey;
-    if (legacy) {
+    if (legacy || rustPeer) {
       session.encrypted = false;
       session.cipher = null;
       session.compat = true;
+      session.rustMesh = rustPeer;
     }
     const waiter = outboundWait.get(socket);
     if (waiter) waiter.handshakeSent = true;
@@ -402,13 +410,15 @@ export async function performOutboundHandshakeOrCompat(
   }
 
   const softFail = shouldSoftFailHandshake(config, peer);
+  const rustPeer = !!(peer?.meshRust || peer?.meshProto >= 3);
   const legacy = peerPrefersPlaintextCompat(peer);
   console.error(
-    `[BLIP E${legacy ? BlipErrorCode.PEER_CLASSIFIED_LEGACY : BlipErrorCode.PEER_CLASSIFIED_MODERN}/${legacy ? 'LEGACY' : 'MODERN'}] dial ${formatPeerDialDebug(peer)} softFail=${softFail} forcePlaintext=${!!forcePlaintext}`
+    `[BLIP E${legacy ? BlipErrorCode.PEER_CLASSIFIED_LEGACY : BlipErrorCode.PEER_CLASSIFIED_MODERN}/${legacy ? 'LEGACY' : 'MODERN'}] dial ${formatPeerDialDebug(peer)} softFail=${softFail} forcePlaintext=${!!forcePlaintext} rust=${rustPeer}`
   );
 
   // BLIP ≤1.1.x requires mesh-handshake v1 (no ECDH). Skipping auth makes them
   // drop all frames; sending Morse v2 makes them destroy the socket ("Socket closed").
+  // Rust/Tauri: dual-field meshProto 3 plaintext (no AES-GCM).
   if (forcePlaintext || (softFail && legacy)) {
     if (socket.destroyed) {
       throw createBlipError(
@@ -420,23 +430,28 @@ export async function performOutboundHandshakeOrCompat(
       await performOutboundHandshake(socket, config, expectedPeerId, discovery, {
         softFail: false,
         legacy: true,
+        rustPeer,
       });
       const session = getSocketSession(socket);
       if (session) {
         session.encrypted = false;
         session.cipher = null;
         session.compat = true;
+        session.rustMesh = rustPeer;
         session.ecdhPrivateKey = null;
       }
       registerConnection?.(expectedPeerId, socket);
       notePeerChannel(discovery, expectedPeerId, false);
       discovery?.notePeerCompat?.(expectedPeerId, true);
+      if (rustPeer) discovery?.notePeerRust?.(expectedPeerId, true);
       logBlipError(
         createBlipError(
           BlipErrorCode.COMPAT_PLAINTEXT,
-          `Legacy v1 handshake OK with #${expectedPeerId}`
+          rustPeer
+            ? `Rust-compat plaintext handshake OK with #${expectedPeerId}`
+            : `Legacy v1 handshake OK with #${expectedPeerId}`
         ),
-        'legacy-handshake'
+        rustPeer ? 'rust-handshake' : 'legacy-handshake'
       );
       return expectedPeerId;
     } catch (err) {

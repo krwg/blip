@@ -8,9 +8,10 @@ import {
 import { generateEcdhKeyPair } from './mesh-session-crypto.js';
 import { isValidBlipId } from '../shared/blip-id.js';
 
-/** Mesh protocol: 2 = TCP payload encryption after handshake (AES-GCM). */
+/** Mesh protocol: 2 = TCP payload encryption after handshake (AES-GCM). 3 = Rust/Tauri plaintext TOFU. */
 export const MESH_PROTO = 2;
 export const MESH_PROTO_MIN = 1;
+export const MESH_PROTO_MAX = 3;
 
 const HANDSHAKE_CANON_V1 = 'blip-handshake-v1';
 const HANDSHAKE_CANON_V2 = 'blip-handshake-v2';
@@ -91,22 +92,27 @@ export function buildHandshakePacket(config, fromId, opts = {}) {
   const nonce = `${ts}-${Math.random().toString(36).slice(2, 10)}`;
   const meshPubkey = config.meshPublicKey;
   const legacy = !!opts.legacy;
+  const rustPeer = !!opts.rustPeer;
 
-  if (legacy) {
+  // Rust/Tauri peers: dual-field plaintext handshake (no ECDH). Morse ≤1.1 uses meshProto 1.
+  if (legacy || rustPeer) {
     const canonical = handshakeCanonical(from, ts, nonce, meshPubkey, '');
     const sig = signCanonical(config, canonical);
-    return {
-      packet: {
-        type: 'mesh-handshake',
-        meshProto: 1,
-        from,
-        ts,
-        nonce,
-        meshPubkey,
-        sig,
-      },
-      ecdhPrivateKey: null,
+    const packet = {
+      type: 'mesh-handshake',
+      meshProto: rustPeer ? 3 : 1,
+      from,
+      ts,
+      nonce,
+      meshPubkey,
+      sig,
+      displayName: config.displayName || '',
     };
+    if (rustPeer) {
+      packet.meshPublicKey = meshPubkey;
+      packet.meshSignature = sig;
+    }
+    return { packet, ecdhPrivateKey: null };
   }
 
   const ecdh = generateEcdhKeyPair();
@@ -140,23 +146,27 @@ export function buildHandshakeAckPacket(
   const nonce = `${ts}-${Math.random().toString(36).slice(2, 10)}`;
   const meshPubkey = config.meshPublicKey;
   const legacy = !!opts.legacy;
+  const rustPeer = !!opts.rustPeer;
 
-  if (legacy) {
+  if (legacy || rustPeer) {
     const canonical = handshakeCanonical(from, ts, nonce, meshPubkey, '');
     const sig = signCanonical(config, canonical);
-    return {
-      packet: {
-        type: 'mesh-handshake-ack',
-        meshProto: 1,
-        from,
-        ts,
-        nonce,
-        meshPubkey,
-        sig,
-        peerPubkey: peerPubkey || undefined,
-      },
-      ecdhPrivateKey: null,
+    const packet = {
+      type: 'mesh-handshake-ack',
+      meshProto: rustPeer ? 3 : 1,
+      from,
+      ts,
+      nonce,
+      meshPubkey,
+      sig,
+      peerPubkey: peerPubkey || undefined,
+      displayName: config.displayName || '',
     };
+    if (rustPeer) {
+      packet.meshPublicKey = meshPubkey;
+      packet.meshSignature = sig;
+    }
+    return { packet, ecdhPrivateKey: null };
   }
 
   let ecdhPriv = ecdhPrivateKey;
@@ -188,12 +198,33 @@ export function verifyHandshakePacket(msg, expectedFrom) {
   const from = Number(msg?.from);
   if (!isValidBlipId(from)) return { ok: false };
   if (expectedFrom != null && from !== Number(expectedFrom)) return { ok: false };
-  const meshPubkey = String(msg?.meshPubkey || '');
+
+  const meshPubkey = String(msg?.meshPubkey || msg?.meshPublicKey || '');
   const ts = Number(msg?.ts);
   const nonce = String(msg?.nonce || '');
-  const sig = String(msg?.sig || '');
+  const sig = String(msg?.sig || msg?.meshSignature || '');
   const ecdhPubkey = String(msg?.ecdhPubkey || '');
   const meshProto = Number(msg?.meshProto) || 1;
+  const rustEra =
+    meshProto >= 3 ||
+    (!!msg?.meshPublicKey && !msg?.meshPubkey) ||
+    (!!msg?.meshSignature && !msg?.sig);
+
+  // Rust/Tauri: plaintext mesh after TOFU — accept without Morse ECDH crypto.
+  // Signature formats differ (hex raw vs SPKI); cross-stack trust is LAN TOFU + allowUnencryptedMesh.
+  if (rustEra) {
+    if (!meshPubkey) return { ok: false };
+    return {
+      ok: true,
+      from,
+      meshPubkey,
+      ecdhPubkey: null,
+      meshProto: Math.max(meshProto, 3),
+      encryptedCapable: false,
+      rustMesh: true,
+    };
+  }
+
   if (!meshPubkey || !nonce || !sig) return { ok: false };
   const canonical = handshakeCanonical(
     from,
@@ -210,6 +241,7 @@ export function verifyHandshakePacket(msg, expectedFrom) {
     ecdhPubkey: ecdhPubkey || null,
     meshProto,
     encryptedCapable: meshProto >= 2 && !!ecdhPubkey,
+    rustMesh: false,
   };
 }
 
@@ -223,9 +255,23 @@ export const ANNOUNCE_FRESHNESS_MS = 5 * 60 * 1000;
 
 export function verifyAnnouncePayload(data, nowMs = Date.now()) {
   const proto = Number(data?.meshProto);
-  if (!Number.isFinite(proto) || proto < MESH_PROTO_MIN || proto > MESH_PROTO) {
+  if (!Number.isFinite(proto) || proto < MESH_PROTO_MIN || proto > MESH_PROTO_MAX) {
     return { ok: false, reason: 'proto' };
   }
+
+  // Rust/Tauri announce: unsigned, meshPublicKey hex, kind/type announce.
+  if (proto >= 3 || (data?.meshPublicKey && !data?.meshAnnounceSig)) {
+    const meshPubkey = String(data?.meshPublicKey || data?.meshPubkey || '');
+    return {
+      ok: true,
+      meshPubkey,
+      meshProto: Math.max(proto, 3),
+      meshLegacy: false,
+      rustMesh: true,
+      meshVerified: false,
+    };
+  }
+
   const meshPubkey = String(data?.meshPubkey || '');
   const sig = String(data?.meshAnnounceSig || '');
   const ts = Number(data?.meshAnnounceTs);
@@ -237,7 +283,7 @@ export function verifyAnnouncePayload(data, nowMs = Date.now()) {
     blipId: data.blipId,
     displayName: data.displayName || '',
     presence: data.presence || 'online',
-    presenceText: data.presenceText || '',
+    presenceText: data.presenceText || data.customStatus || '',
     ip: data.ip || '',
     udpPort: data.udpPort,
     tcpPort: data.tcpPort,
@@ -245,10 +291,13 @@ export function verifyAnnouncePayload(data, nowMs = Date.now()) {
     meshPubkey,
   });
   if (!verifyCanonical(meshPubkey, canonical, sig)) return { ok: false, reason: 'sig' };
-  return { ok: true, meshPubkey, meshProto: proto, meshLegacy: proto < MESH_PROTO };
+  return { ok: true, meshPubkey, meshProto: proto, meshLegacy: proto < MESH_PROTO, rustMesh: false };
 }
 
 export function shouldAcceptAnnounce(data) {
+  if (!data) return false;
+  const kind = data.type || data.kind;
+  if (kind !== 'announce') return false;
   return verifyAnnouncePayload(data).ok;
 }
 

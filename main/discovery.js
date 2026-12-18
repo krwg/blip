@@ -334,7 +334,11 @@ export class Discovery {
         this.onSeedPacket?.(data);
         return;
       }
-      if (data.type === 'announce' && data.blipId) {
+      if ((data.type === 'announce' || data.kind === 'announce') && data.blipId) {
+        // Rust announces use meshPublicKey / customStatus; normalize for Morse registerPeer.
+        if (!data.meshPubkey && data.meshPublicKey) data.meshPubkey = data.meshPublicKey;
+        if (!data.presenceText && data.customStatus) data.presenceText = data.customStatus;
+        if (!data.ip && Array.isArray(data.ips) && data.ips[0]) data.ip = data.ips[0];
         this.registerPeer(data, rinfo?.address);
       }
     } catch {
@@ -371,11 +375,13 @@ export class Discovery {
       data.presence === 'away' || data.presence === 'busy' ? data.presence : 'online';
     const presenceText = sanitizePresenceText(data.presenceText);
     const check = verifyAnnouncePayload(data);
-    const meshVerified = check.ok;
+    const meshVerified = check.ok && !check.rustMesh;
     const meshLegacy = !!check.meshLegacy;
+    const meshRust = !!check.rustMesh || Number(data.meshProto) >= 3;
     const meshProto = Number(check.meshProto) || Number(data.meshProto) || 0;
-    const meshPubkey = String(data.meshPubkey || '');
-    const meshTcpEncrypted = existing?.meshTcpEncrypted === true && !meshLegacy;
+    const meshPubkey = String(data.meshPubkey || data.meshPublicKey || check.meshPubkey || '');
+    const meshTcpEncrypted =
+      existing?.meshTcpEncrypted === true && !meshLegacy && !meshRust;
 
     // Prefer packet source when we have no stable dial IP yet; keep existing primary if still listed.
     const ips = uniqueIps(observed, announceIp, data.ips, existing?.ips);
@@ -399,6 +405,7 @@ export class Discovery {
       online: true,
       meshVerified,
       meshLegacy,
+      meshRust,
       meshProto,
       meshTcpEncrypted,
       meshPubkey,
@@ -420,6 +427,7 @@ export class Discovery {
       existing.tcpPort !== peer.tcpPort ||
       existing.meshVerified !== peer.meshVerified ||
       existing.meshLegacy !== peer.meshLegacy ||
+      existing.meshRust !== peer.meshRust ||
       existing.meshProto !== peer.meshProto ||
       existing.meshTcpEncrypted !== peer.meshTcpEncrypted ||
       existing.meshPubkey !== peer.meshPubkey ||
@@ -568,6 +576,22 @@ export class Discovery {
       peer.meshLegacy = true;
     }
     this.emitPeers({ reason: 'compat', peerId: id });
+  }
+
+  notePeerRust(blipId, rust = true) {
+    const id = Number(blipId);
+    if (!Number.isFinite(id)) return;
+    const peer = this.peers.get(id);
+    if (!peer) return;
+    const next = !!rust;
+    if (peer.meshRust === next && (!next || peer.meshCompat)) return;
+    peer.meshRust = next;
+    if (next) {
+      peer.meshCompat = true;
+      peer.meshLegacy = true;
+      peer.meshTcpEncrypted = false;
+    }
+    this.emitPeers({ reason: 'rust', peerId: id });
   }
 
   getOccupiedIds() {

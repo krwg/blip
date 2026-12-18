@@ -22,16 +22,13 @@ export function verifyEntitlementDigest(parsed) {
   return verifyCanonical(pub, canonical, parsed.sigB64);
 }
 
-export function resolveEntitlementState(config) {
-  if (!config?.meshPlusLicenseId || !config?.meshPlusLicenseSig) return false;
-  return verifyEntitlementDigest({
-    licenseId: config.meshPlusLicenseId,
-    sigB64: config.meshPlusLicenseSig,
-  });
+/** 2.5.0 Spark — former MESH+ features are free; no license required. */
+export function resolveEntitlementState(_config) {
+  return true;
 }
 
-export function resolveProductTier(config) {
-  return resolveEntitlementState(config) ? 'mesh_plus' : 'free';
+export function resolveProductTier(_config) {
+  return 'mesh_plus';
 }
 
 export function confirmEntitlementBlob(rawKey) {

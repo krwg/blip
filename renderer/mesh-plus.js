@@ -19,8 +19,8 @@ export {
   freeTierAllowsValue,
 };
 
-export function premiumTierEnabled(cfg) {
-  return uiShowsPremiumTier(cfg);
+export function premiumTierEnabled(_cfg) {
+  return true;
 }
 
 export function peerShowsPremiumBadge(peer) {
@@ -28,18 +28,11 @@ export function peerShowsPremiumBadge(peer) {
 }
 
 export function showPremiumLockedToast() {
-  showAppToast({
-    title: t('mesh_plus.feature_locked'),
-    durationMs: 4200,
-  });
+  /* no-op — features unlocked in 2.5.0 Spark */
 }
 
-export function markPremiumGatedOptions(options, feature, cfg) {
-  if (uiShowsPremiumTier(cfg)) return options;
-  return options.map((opt) => ({
-    ...opt,
-    meshPlus: !freeTierAllowsValue(cfg, feature, opt.value),
-  }));
+export function markPremiumGatedOptions(options, _feature, _cfg) {
+  return options.map((opt) => ({ ...opt, meshPlus: false }));
 }
 
 export function fillPremiumGatedDropdown(select, options, current, feature, cfg, onChange) {

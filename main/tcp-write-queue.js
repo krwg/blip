@@ -15,14 +15,17 @@ export function sendOnSocketQueued(socket, payload) {
   }
   const session = getSocketSession(socket);
   const body = JSON.stringify(payload);
-  const line =
+  // Never seal to Rust/compat plaintext sessions (meshProto ≥ 3 bridge).
+  const maySeal =
     session?.cipher &&
+    session.encrypted &&
+    !session.compat &&
+    !session.rustMesh &&
     payload?.type !== 'mesh-handshake' &&
     payload?.type !== 'mesh-handshake-ack' &&
     payload?.type !== 'ping' &&
-    payload?.type !== 'pong'
-      ? `${sealMeshLine(session.cipher, body)}\n`
-      : `${body}\n`;
+    payload?.type !== 'pong';
+  const line = maySeal ? `${sealMeshLine(session.cipher, body)}\n` : `${body}\n`;
   const job = q.tail.then(
     () =>
       new Promise((resolve, reject) => {

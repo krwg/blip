@@ -4,10 +4,7 @@
  */
 
 import { ipcMain } from 'electron';
-import { saveConfig } from '../config.js';
 import { toPublicConfig } from '../config-public.js';
-import { confirmEntitlementBlob } from '../mesh-plus-license.js';
-import { premiumResetPatch } from '../../shared/mesh-plus-gates.js';
 import { getAppTrustState, refreshMeshPlusTrust } from '../trust-state.js';
 
 /**
@@ -32,7 +29,6 @@ export function registerMeshPlusIpc(deps) {
     getDiscovery,
     refreshAppIcons,
     broadcastTrustState,
-    clearActiveProfileGif,
     getMainWindow,
     closeAuxiliaryWindows,
     clearPeerSockets,
@@ -48,48 +44,30 @@ export function registerMeshPlusIpc(deps) {
     }
   }
 
-  ipcMain.handle('activate-mesh-plus', (_, rawKey) => {
-    const result = confirmEntitlementBlob(rawKey);
-    if (!result.ok) return result;
-    const config = saveConfig({
-      meshPlusLicenseId: result.licenseId,
-      meshPlusLicenseSig: result.sigB64,
-      meshPlusActivatedAt: Date.now(),
-    });
-    setConfig(config);
-    getDiscovery()?.updateConfig(config);
-    getDiscovery()?.announce();
-    refreshAppIcons();
+  ipcMain.handle('activate-mesh-plus', () => {
+    const config = getConfig();
     refreshMeshPlusTrust(config);
     broadcastTrustState();
     const pub = toPublicConfig(config);
     broadcastConfig(pub);
-    return { ok: true, tier: pub.tier };
+    return {
+      ok: true,
+      tier: 'mesh_plus',
+      freeTier: true,
+      message: 'MESH+ features are free in BLIP 2.5.0 Spark — no key needed',
+    };
   });
 
   ipcMain.handle('deactivate-mesh-plus', () => {
     const config = getConfig();
-    const patch = {
-      meshPlusLicenseId: '',
-      meshPlusLicenseSig: '',
-      meshPlusActivatedAt: 0,
-    };
-    if (String(config.appIconVariant || '').startsWith('mesh-')) {
-      patch.appIconVariant = 'main';
-    }
-    const prefsPatch = premiumResetPatch(config);
-    if (prefsPatch) Object.assign(patch, prefsPatch);
-    if (prefsPatch?.hasProfileGif === false) clearActiveProfileGif?.();
-    const next = saveConfig(patch);
-    setConfig(next);
-    getDiscovery()?.updateConfig(next);
-    getDiscovery()?.announce();
-    refreshAppIcons();
-    refreshMeshPlusTrust(next);
-    broadcastTrustState();
-    const pub = toPublicConfig(next);
+    const pub = toPublicConfig(config);
     broadcastConfig(pub);
-    return { ok: true, tier: 'free' };
+    return {
+      ok: true,
+      tier: 'mesh_plus',
+      freeTier: true,
+      message: 'Features stay unlocked in 2.5.0 Spark',
+    };
   });
 
   ipcMain.handle('factory-reset', () => {
@@ -115,10 +93,12 @@ export function registerMeshPlusIpc(deps) {
     const config = getConfig();
     const pub = toPublicConfig(config);
     return {
-      tier: pub.tier,
-      active: pub.meshPlusActive,
+      tier: 'mesh_plus',
+      active: true,
+      freeTier: true,
       licenseMasked: pub.meshPlusLicenseMasked || '',
       activatedAt: config.meshPlusActivatedAt || 0,
+      message: 'All former MESH+ features are free in 2.5.0 Spark',
     };
   });
 

@@ -1,9 +1,11 @@
 /**
  * Cross-version mesh compatibility (plaintext TCP when peer cannot encrypt).
- * Encryption is still used automatically whenever both sides support meshProto ≥ 2.
+ * Encryption is still used automatically whenever both sides support meshProto ≥ 2
+ * and the peer is not Rust/Tauri (meshProto ≥ 3 → plaintext TOFU bridge).
  */
 
 import { normalizePeerIp } from './config.js';
+import { isRustEraPeer } from '../shared/mesh-rust-compat.js';
 
 export function isUnencryptedMeshAllowed(config) {
   return config?.allowUnencryptedMesh !== false;
@@ -12,10 +14,12 @@ export function isUnencryptedMeshAllowed(config) {
 /**
  * True when discovery says this peer will not complete Morse mesh-handshake.
  * Older builds often **destroy** the TCP socket on unknown `mesh-handshake` frames.
+ * Rust/Tauri peers use plaintext JSON after handshake (no AES-GCM envelopes).
  */
 export function peerPrefersPlaintextCompat(peer) {
   if (!peer) return true;
-  if (peer.meshLegacy || peer.meshCompat) return true;
+  if (peer.meshLegacy || peer.meshCompat || peer.meshRust) return true;
+  if (isRustEraPeer(peer)) return true;
   if (!peer.meshPubkey) return true;
   // Unverified announce: do not assume encrypted handshake will work.
   if (peer.meshVerified === false) return true;

@@ -18,8 +18,8 @@ export function resetMeshProjectStores() {
   clips.clear();
 }
 
-export function clipLimitForTier(meshPlusActive) {
-  return meshPlusActive ? CLIP_MAX_MESH_PLUS : CLIP_MAX_FREE;
+export function clipLimitForTier(_meshPlusActive) {
+  return CLIP_MAX_MESH_PLUS;
 }
 
 function padKey(groupId) {

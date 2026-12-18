@@ -7,7 +7,6 @@ import { ipcMain } from 'electron';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { saveConfig } from '../config.js';
-import { resolveEntitlementState } from '../mesh-plus-license.js';
 import {
   getCustomAvatarDataUrl,
   saveCustomAvatar,
@@ -80,10 +79,6 @@ export function registerProfileIpc(deps) {
   ipcMain.handle('trending-giphy', (_, offset) => trendingGiphy({ offset }));
 
   ipcMain.handle('save-profile-gif', async (_, dataUrl) => {
-    const config = getConfig();
-    if (!resolveEntitlementState(config) || !config?.meshPlusLicenseId) {
-      return { ok: false, error: 'mesh_plus_required' };
-    }
     try {
       const id = saveProfileGifFromDataUrl(dataUrl);
       persistGifPublic();
@@ -94,10 +89,6 @@ export function registerProfileIpc(deps) {
   });
 
   ipcMain.handle('save-profile-gif-bytes', async (_, base64) => {
-    const config = getConfig();
-    if (!resolveEntitlementState(config) || !config?.meshPlusLicenseId) {
-      return { ok: false, error: 'mesh_plus_required' };
-    }
     try {
       const buf = Buffer.from(String(base64 || ''), 'base64');
       if (!buf.length) return { ok: false, error: 'invalid_gif' };
@@ -110,10 +101,6 @@ export function registerProfileIpc(deps) {
   });
 
   ipcMain.handle('save-profile-gif-path', async (_, filePath) => {
-    const config = getConfig();
-    if (!resolveEntitlementState(config) || !config?.meshPlusLicenseId) {
-      return { ok: false, error: 'mesh_plus_required' };
-    }
     try {
       const p = String(filePath || '').trim();
       if (!p || p.includes('\0')) return { ok: false, error: 'invalid_gif' };

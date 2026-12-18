@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release **version numbers** track [`app-metadata.json`](app-metadata.json) (synced into `package.json` on build).
 
+## [2.5.0] — Spark — 2026-12-18
+
+**Stable.** Last Electron desktop line (codename **Spark**). Based on `2.0.6-beta1`.
+
+### Changed
+
+- **MESH+ removed** — all former subscription features are free (sounds, themes, profile GIF, Signal Corps Board/Canvas, clipboard limits, themed export). No license key.
+- **Rust mesh compat** — plaintext TCP bridge with Tauri/Rust `3.0.0-beta.2+` for discovery, DMs, and 1:1 calls (shared handshake field aliases).
+
+### Notes
+
+- Prefer **2.5.0** for the full Electron feature set. The Tauri **3.x Rust** line is the forward path and is still catching up on groups / BEACON / SteamLAN.
+
 ## [3.0.0-beta] — Spark — Unreleased
 
 **Pre-release (beta).** Codename **Spark**. Notes: [`docs/release-notes-v3.0.0-beta-github.md`](docs/release-notes-v3.0.0-beta-github.md).
