@@ -6,7 +6,7 @@
     <title>BLIP — P2P LAN Messenger</title>
     <meta
       name="description"
-      content="BLIP — offline-first P2P messenger for LAN / VPN. Chat, 1:1 calls, files. 3.0.0 Spark on Electron; next: Tauri 2 + Rust + React."
+      content="BLIP — serverless desktop messenger for one LAN or VPN. Stable Spark (Electron); Rust 3.x is a Tauri beta."
     />
 
     <meta property="og:type" content="website" />
@@ -14,7 +14,7 @@
     <meta property="og:title" content="BLIP — P2P LAN Messenger" />
     <meta
       property="og:description"
-      content="No cloud. No servers. No accounts. UDP + TCP + WebRTC on your network."
+      content="Text, files, and WebRTC calls on your LAN or VPN. No accounts. Stable: Spark. Next: Rust beta."
     />
     <meta property="og:image" content="https://krwg.github.io/blip/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -32,18 +32,17 @@
         --font-mono: "IBM Plex Mono", ui-monospace, monospace;
         --ease: cubic-bezier(0.22, 1, 0.36, 1);
         --bg: #0a0a0a;
-        --bg-elev: #111111;
         --fg: #f4f4f4;
         --muted: #8a8a8a;
         --line: #2a2a2a;
         --invert: #f4f4f4;
         --invert-fg: #0a0a0a;
-        --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+        --pad: clamp(20px, 4vw, 48px);
+        --max: 960px;
       }
 
       [data-theme="light"] {
         --bg: #f2f2f2;
-        --bg-elev: #ffffff;
         --fg: #111111;
         --muted: #666666;
         --line: #d6d6d6;
@@ -64,12 +63,8 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
-        *,
-        *::before,
-        *::after {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after {
           animation: none !important;
           transition: none !important;
         }
@@ -82,19 +77,6 @@
         font-family: var(--font-mono);
         font-size: 14px;
         line-height: 1.55;
-        overflow-x: hidden;
-      }
-
-      body::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        opacity: 0.07;
-        background-image: var(--grain);
-        background-size: 180px 180px;
-        z-index: 50;
-        mix-blend-mode: overlay;
       }
 
       a {
@@ -103,9 +85,7 @@
         text-underline-offset: 0.22em;
       }
 
-      a:hover {
-        opacity: 0.72;
-      }
+      a:hover { opacity: 0.72; }
 
       .skip {
         position: absolute;
@@ -122,63 +102,30 @@
         padding: 8px 12px;
       }
 
-      .shell {
-        position: relative;
-        isolation: isolate;
-      }
-
-      .shell::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background:
-          radial-gradient(ellipse 80% 55% at 15% -10%, rgba(255, 255, 255, 0.09), transparent 55%),
-          radial-gradient(ellipse 60% 40% at 100% 20%, rgba(255, 255, 255, 0.05), transparent 50%),
-          linear-gradient(180deg, var(--bg) 0%, var(--bg-elev) 48%, var(--bg) 100%);
-        z-index: -2;
-      }
-
-      [data-theme="light"] .shell::before {
-        background:
-          radial-gradient(ellipse 80% 55% at 15% -10%, rgba(0, 0, 0, 0.06), transparent 55%),
-          radial-gradient(ellipse 60% 40% at 100% 20%, rgba(0, 0, 0, 0.04), transparent 50%),
-          linear-gradient(180deg, #ececec 0%, #f7f7f7 48%, #ededed 100%);
-      }
-
-      .grid-bg {
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background-image:
-          linear-gradient(var(--line) 1px, transparent 1px),
-          linear-gradient(90deg, var(--line) 1px, transparent 1px);
-        background-size: 64px 64px;
-        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 70%);
-        opacity: 0.35;
-        animation: gridDrift 28s linear infinite;
-      }
-
-      @keyframes gridDrift {
-        from {
-          background-position: 0 0, 0 0;
-        }
-        to {
-          background-position: 0 64px, 64px 0;
-        }
+      .wrap {
+        width: min(100%, var(--max));
+        margin: 0 auto;
+        padding-left: var(--pad);
+        padding-right: var(--pad);
       }
 
       .top {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+      }
+
+      .top-inner {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        padding: 22px clamp(20px, 4vw, 48px);
-        border-bottom: 1px solid var(--line);
-        backdrop-filter: blur(10px);
-        background: color-mix(in srgb, var(--bg) 72%, transparent);
-        position: sticky;
-        top: 0;
-        z-index: 20;
+        min-height: 64px;
+        padding-top: 12px;
+        padding-bottom: 12px;
       }
 
       .brand {
@@ -192,7 +139,7 @@
       .top-actions {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
         justify-content: flex-end;
       }
@@ -207,6 +154,10 @@
         letter-spacing: 0.04em;
         text-transform: uppercase;
         font-size: 11px;
+        line-height: 1;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
       }
 
       .chip[aria-pressed="true"],
@@ -217,60 +168,72 @@
       }
 
       .chip-link {
-        display: inline-flex;
-        align-items: center;
         text-decoration: none;
       }
 
       .hero {
-        min-height: calc(100vh - 73px);
+        padding-top: clamp(56px, 12vh, 120px);
+        padding-bottom: clamp(48px, 8vh, 80px);
         display: grid;
-        align-content: center;
-        gap: 22px;
-        padding: clamp(48px, 10vh, 120px) clamp(20px, 4vw, 48px) 72px;
-        max-width: 1100px;
+        gap: 20px;
+        align-content: start;
       }
 
       .hero-kicker {
         font-size: 11px;
-        letter-spacing: 0.18em;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
         color: var(--muted);
-        opacity: 0;
-        animation: rise 0.8s var(--ease) 0.05s forwards;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--line);
+        padding: 4px 8px;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--fg);
+        text-decoration: none;
+      }
+
+      .badge img {
+        display: block;
+        height: 20px;
       }
 
       .hero-brand {
         font-family: var(--font-display);
         font-weight: 800;
-        font-size: clamp(64px, 14vw, 148px);
+        font-size: clamp(64px, 14vw, 120px);
         line-height: 0.9;
         letter-spacing: -0.04em;
-        opacity: 0;
-        animation: rise 0.9s var(--ease) 0.12s forwards;
       }
 
       .hero-line {
-        max-width: 34rem;
-        font-size: clamp(15px, 2.1vw, 18px);
+        max-width: 36rem;
+        font-size: clamp(15px, 2vw, 17px);
         color: var(--muted);
-        opacity: 0;
-        animation: rise 0.9s var(--ease) 0.22s forwards;
       }
 
       .cta {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
-        opacity: 0;
-        animation: rise 0.9s var(--ease) 0.32s forwards;
+        margin-top: 4px;
       }
 
       .btn {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 12px 16px;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 16px;
         border: 1px solid var(--fg);
         font: inherit;
         font-size: 12px;
@@ -278,7 +241,7 @@
         text-transform: uppercase;
         text-decoration: none;
         cursor: pointer;
-        transition: transform 0.25s var(--ease), background 0.25s var(--ease), color 0.25s var(--ease);
+        transition: transform 0.25s var(--ease), background 0.25s var(--ease);
       }
 
       .btn-fill {
@@ -296,88 +259,43 @@
         opacity: 1;
       }
 
-      @keyframes rise {
-        from {
-          opacity: 0;
-          transform: translateY(18px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
       .section {
-        padding: 72px clamp(20px, 4vw, 48px);
+        padding-top: 56px;
+        padding-bottom: 56px;
         border-top: 1px solid var(--line);
-        max-width: 1100px;
       }
 
       .section h2 {
         font-family: var(--font-display);
         font-weight: 700;
-        font-size: clamp(28px, 5vw, 42px);
+        font-size: clamp(28px, 4.5vw, 40px);
         letter-spacing: -0.03em;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
 
-      .section > p.lead {
+      .section > .lead {
         color: var(--muted);
         max-width: 40rem;
-        margin-bottom: 36px;
-      }
-
-      .split {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 28px;
-      }
-
-      @media (min-width: 860px) {
-        .split {
-          grid-template-columns: 1fr 1fr;
-          gap: 48px;
-        }
-      }
-
-      .stack-block h3,
-      .list h3 {
-        font-family: var(--font-display);
-        font-size: 18px;
-        font-weight: 700;
-        margin-bottom: 10px;
-      }
-
-      .stack-block p,
-      .list li {
-        color: var(--muted);
-      }
-
-      .stack-block {
-        padding-top: 8px;
-        border-top: 1px solid var(--line);
-      }
-
-      .stack-block .tag {
-        display: inline-block;
-        margin-bottom: 10px;
-        font-size: 10px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--fg);
+        margin-bottom: 28px;
       }
 
       .list {
         list-style: none;
         display: grid;
-        gap: 18px;
+        gap: 0;
       }
 
       .list li {
         display: grid;
-        gap: 4px;
-        padding-bottom: 16px;
+        gap: 6px;
+        padding: 18px 0;
         border-bottom: 1px solid var(--line);
+      }
+
+      .list li:first-child { padding-top: 0; }
+      .list li:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
       }
 
       .list strong {
@@ -387,34 +305,81 @@
         font-weight: 700;
       }
 
+      .list span { color: var(--muted); }
+
+      .split {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      @media (min-width: 800px) {
+        .split {
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+          align-items: stretch;
+        }
+      }
+
+      .stack-block {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 100%;
+        padding: 20px;
+        border: 1px solid var(--line);
+        background: transparent;
+      }
+
+      .stack-block .tag {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--fg);
+      }
+
+      .stack-block h3 {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .stack-block p {
+        color: var(--muted);
+        flex: 1;
+      }
+
       .mono-row {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 18px;
+        margin-top: auto;
+        padding-top: 8px;
       }
 
       .mono-row span {
         border: 1px solid var(--line);
-        padding: 8px 10px;
+        padding: 7px 10px;
         font-size: 11px;
         letter-spacing: 0.04em;
+        line-height: 1;
       }
 
       .clone {
         display: grid;
         grid-template-columns: 1fr auto;
-        gap: 0;
         border: 1px solid var(--line);
-        margin-top: 28px;
-        max-width: 42rem;
+        margin-top: 24px;
+        max-width: 100%;
       }
 
       .clone code {
-        padding: 12px 14px;
+        padding: 14px 16px;
         overflow-x: auto;
         white-space: nowrap;
         color: var(--muted);
+        align-self: center;
       }
 
       .clone button {
@@ -426,7 +391,8 @@
         font-size: 11px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        padding: 0 14px;
+        padding: 0 16px;
+        min-width: 88px;
         cursor: pointer;
       }
 
@@ -437,12 +403,16 @@
 
       footer {
         border-top: 1px solid var(--line);
-        padding: 28px clamp(20px, 4vw, 48px) 40px;
+        padding: 28px 0 40px;
         color: var(--muted);
+      }
+
+      .footer-inner {
         display: flex;
         flex-wrap: wrap;
         gap: 12px 24px;
         justify-content: space-between;
+        align-items: baseline;
       }
 
       ::selection {
@@ -454,10 +424,9 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <div class="shell">
-      <div class="grid-bg" aria-hidden="true"></div>
 
-      <header class="top">
+    <header class="top">
+      <div class="wrap top-inner">
         <a class="brand" href="https://krwg.github.io/blip/" target="_self">BLIP</a>
         <div class="top-actions">
           <div role="group" aria-label="Language">
@@ -466,98 +435,112 @@
           </div>
           <button type="button" class="chip" id="theme-toggle" aria-label="Toggle theme">Theme</button>
           <a class="chip chip-link" href="https://github.com/krwg/blip">GitHub</a>
-          <a class="chip chip-link" href="https://github.com/krwg/blip/releases" data-i18n="navReleases">Releases</a>
+          <a class="chip chip-link" href="https://github.com/krwg/blip/releases/latest" data-i18n="navReleases">Releases</a>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <main id="main">
-        <section class="hero" aria-label="BLIP">
-          <p class="hero-kicker" data-i18n="kicker">v3.0.0 Spark · LAN · GPLv3</p>
-          <h1 class="hero-brand">BLIP</h1>
-          <p class="hero-line" data-i18n="heroLine">
-            P2P-мессенджер для локальной сети. Без облака, серверов и аккаунтов — только сигнал между вами.
-          </p>
-          <div class="cta">
-            <a class="btn btn-fill" href="https://github.com/krwg/blip/releases" data-i18n="ctaDownload">Скачать релиз</a>
-            <a class="btn btn-ghost" href="https://github.com/krwg/blip" data-i18n="ctaSource">Исходники</a>
-          </div>
-        </section>
+    <main id="main">
+      <section class="wrap hero" aria-label="BLIP">
+        <p class="hero-kicker">
+          <span data-i18n="kicker">Stable · Spark · MIT</span>
+          <a
+            class="badge"
+            href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue"
+            title="Latest Rust beta"
+          >
+            <img
+              alt="Rust beta"
+              src="https://img.shields.io/github/v/release/krwg/blip?include_prereleases&amp;filter=*beta*&amp;label=Rust%20beta"
+            />
+          </a>
+        </p>
+        <h1 class="hero-brand">BLIP</h1>
+        <p class="hero-line" data-i18n="heroLine">
+          Serverless desktop messenger for one LAN or VPN: text, files, and WebRTC calls. No accounts or infrastructure. Up to 64 peers (IDs 1–64).
+        </p>
+        <div class="cta">
+          <a class="btn btn-fill" href="https://github.com/krwg/blip/releases/latest" data-i18n="ctaDownload">Get stable</a>
+          <a class="btn btn-ghost" href="https://github.com/krwg/blip" data-i18n="ctaSource">Source</a>
+        </div>
+      </section>
 
-        <section class="section" aria-labelledby="now-title">
-          <h2 id="now-title" data-i18n="nowTitle">Сейчас</h2>
-          <p class="lead" data-i18n="nowLead">
-            Десктоп-клиент для LAN / Hamachi / Radmin VPN: чат, звонки 1:1, файлы, Mesh Pulse. BLIP ID 1–64.
-          </p>
-          <ul class="list">
-            <li>
-              <strong data-i18n="f1h">P2P на вашей сети</strong>
-              <span data-i18n="f1p">UDP + mDNS discovery, TCP между пирами, Mesh Handshake (Ed25519). Никакой регистрации.</span>
-            </li>
-            <li>
-              <strong data-i18n="f2h">Чат и звонки</strong>
-              <span data-i18n="f2p">Текстовые сообщения, реакции, файлы, 1:1 WebRTC-звонки и демонстрация экрана.</span>
-            </li>
-            <li>
-              <strong data-i18n="f3h">Локальный контроль</strong>
-              <span data-i18n="f3p">Избранные, блок-лист, статус в LAN, полный UI на EN / RU. Данные остаются у вас.</span>
-            </li>
-          </ul>
-        </section>
+      <section class="wrap section" aria-labelledby="now-title">
+        <h2 id="now-title" data-i18n="nowTitle">Now</h2>
+        <p class="lead" data-i18n="nowLead">
+          Desktop client for LAN / Hamachi / Radmin / Tailscale: chat, 1:1 and group calls, files, Mesh Pulse.
+        </p>
+        <ul class="list">
+          <li>
+            <strong data-i18n="f1h">P2P on your network</strong>
+            <span data-i18n="f1p">UDP + mDNS discovery, one TCP mesh session per peer, Ed25519 handshake. No sign-up.</span>
+          </li>
+          <li>
+            <strong data-i18n="f2h">Chat and calls</strong>
+            <span data-i18n="f2p">Messages, reactions, files, WebRTC voice/video, screen share. Groups, BEACON, and SteamLAN on Spark.</span>
+          </li>
+          <li>
+            <strong data-i18n="f3h">Local control</strong>
+            <span data-i18n="f3p">Favorites, block list, LAN presence, CraftUI / NestUI, full EN / RU UI. Data stays on your machines.</span>
+          </li>
+        </ul>
+      </section>
 
-        <section class="section" aria-labelledby="stack-title">
-          <h2 id="stack-title" data-i18n="stackTitle">Стек</h2>
-          <p class="lead" data-i18n="stackLead">
-            Релизы сегодня — Electron. Миграция 3.0.0 Rust уже идёт в main: полный cutover на Tauri.
-          </p>
-          <div class="split">
-            <div class="stack-block">
-              <span class="tag" data-i18n="stackNowTag">Stable · Spark</span>
-              <h3 data-i18n="stackNowH">Electron + Vite</h3>
-              <p data-i18n="stackNowP">
-                Текущие сборки: Electron, Vite, vanilla renderer. Windows / macOS 12+ / Linux.
-              </p>
-              <div class="mono-row">
-                <span>Electron</span>
-                <span>Vite</span>
-                <span>WebRTC</span>
-                <span>UDP / TCP</span>
-              </div>
+      <section class="wrap section" aria-labelledby="stack-title">
+        <h2 id="stack-title" data-i18n="stackTitle">Stack</h2>
+        <p class="lead" data-i18n="stackLead">
+          Day-to-day installs are Electron Spark. Rust 3.x on Tauri is an open beta — check the badge above for the newest pre-release.
+        </p>
+        <div class="split">
+          <div class="stack-block">
+            <span class="tag" data-i18n="stackNowTag">Stable · Spark</span>
+            <h3 data-i18n="stackNowH">Electron + Vite</h3>
+            <p data-i18n="stackNowP">
+              Full feature line: CraftUI / NestUI, Windows 10/11, macOS 12+, Linux AppImage / deb.
+            </p>
+            <div class="mono-row">
+              <span>Electron</span>
+              <span>Vite</span>
+              <span>WebRTC</span>
+              <span>UDP / TCP</span>
             </div>
-            <div class="stack-block">
-              <span class="tag" data-i18n="stackNextTag">Next · Rust</span>
-              <h3 data-i18n="stackNextH">Tauri 2 + Rust + React</h3>
-              <p data-i18n="stackNextP">
-                Новый UI и сетевое ядро на Rust. Цель — тот же LAN-продукт на более тонком runtime, без dual-stack.
-              </p>
-              <div class="mono-row">
-                <span>Tauri 2</span>
-                <span>Rust</span>
-                <span>React</span>
-                <span>TypeScript</span>
-              </div>
+          </div>
+          <div class="stack-block">
+            <span class="tag" data-i18n="stackNextTag">Beta · Rust</span>
+            <h3 data-i18n="stackNextH">Tauri 2 + Rust + React</h3>
+            <p data-i18n="stackNextP">
+              Mesh rewrite on a thinner runtime. Early access — groups / BEACON / SteamLAN not on this path yet.
+            </p>
+            <div class="mono-row">
+              <span>Tauri 2</span>
+              <span>Rust</span>
+              <span>React</span>
+              <span>TypeScript</span>
             </div>
           </div>
+        </div>
 
-          <div class="clone">
-            <code id="clone-line">git clone https://github.com/krwg/blip.git</code>
-            <button type="button" id="copy-btn" data-i18n="copy">Copy</button>
-          </div>
-        </section>
-      </main>
+        <div class="clone">
+          <code id="clone-line">git clone https://github.com/krwg/blip.git</code>
+          <button type="button" id="copy-btn" data-i18n="copy">Copy</button>
+        </div>
+      </section>
+    </main>
 
-      <footer>
+    <footer>
+      <div class="wrap footer-inner">
         <p>
           <span data-i18n="footCode">Code</span>
           ·
           <a href="https://github.com/krwg/blip">krwg/blip</a>
           ·
-          <a href="https://github.com/krwg/blip/blob/main/README.md" data-i18n="arch">README</a>
+          <a href="https://github.com/krwg/blip/blob/main/README.md">README</a>
           ·
-          <a href="https://github.com/krwg/blip/releases" data-i18n="migrate">Releases</a>
+          <a href="https://github.com/krwg/blip/releases/latest" data-i18n="migrate">Releases</a>
         </p>
-        <p>GPLv3 · <a href="https://github.com/krwg">krwg</a></p>
-      </footer>
-    </div>
+        <p>MIT · <a href="https://github.com/krwg">krwg</a></p>
+      </div>
+    </footer>
 
     <script>
       (() => {
@@ -565,68 +548,68 @@
 
         const STR = {
           ru: {
-            kicker: "v3.0.0 Spark · LAN · GPLv3",
+            kicker: "Stable · Spark · MIT",
             heroLine:
-              "P2P-мессенджер для локальной сети. Без облака, серверов и аккаунтов — только сигнал между вами.",
-            ctaDownload: "Скачать релиз",
+              "Десктопный мессенджер без серверов для одной LAN или VPN: текст, файлы и звонки WebRTC. Без аккаунтов и инфраструктуры. До 64 участников (ID 1–64).",
+            ctaDownload: "Скачать stable",
             ctaSource: "Исходники",
             navReleases: "Релизы",
             nowTitle: "Сейчас",
             nowLead:
-              "Десктоп-клиент для LAN / Hamachi / Radmin VPN: чат, звонки 1:1, файлы, Mesh Pulse. BLIP ID 1–64.",
+              "Клиент для LAN / Hamachi / Radmin / Tailscale: чат, звонки 1:1 и группы, файлы, Mesh Pulse.",
             f1h: "P2P на вашей сети",
-            f1p: "UDP + mDNS discovery, TCP между пирами, Mesh Handshake (Ed25519). Никакой регистрации.",
+            f1p: "UDP + mDNS discovery, одна TCP mesh-сессия на пира, handshake Ed25519. Без регистрации.",
             f2h: "Чат и звонки",
-            f2p: "Текстовые сообщения, реакции, файлы, 1:1 WebRTC-звонки и демонстрация экрана.",
+            f2p: "Сообщения, реакции, файлы, WebRTC голос/видео, screen share. На Spark — группы, BEACON и SteamLAN.",
             f3h: "Локальный контроль",
-            f3p: "Избранные, блок-лист, статус в LAN, полный UI на EN / RU. Данные остаются у вас.",
+            f3p: "Избранные, блок-лист, статус в LAN, CraftUI / NestUI, полный UI EN / RU. Данные остаются у вас.",
             stackTitle: "Стек",
             stackLead:
-              "Релизы сегодня — Electron. Миграция 3.0.0 Rust уже идёт в main: полный cutover на Tauri.",
+              "Повседневные сборки — Electron Spark. Rust 3.x на Tauri — открытая бета; актуальный пререлиз на бейдже выше.",
             stackNowTag: "Stable · Spark",
             stackNowH: "Electron + Vite",
-            stackNowP: "Текущие сборки: Electron, Vite, vanilla renderer. Windows / macOS 12+ / Linux.",
-            stackNextTag: "Next · Rust",
+            stackNowP:
+              "Полная линейка: CraftUI / NestUI, Windows 10/11, macOS 12+, Linux AppImage / deb.",
+            stackNextTag: "Beta · Rust",
             stackNextH: "Tauri 2 + Rust + React",
             stackNextP:
-              "Новый UI и сетевое ядро на Rust. Цель — тот же LAN-продукт на более тонком runtime, без dual-stack.",
+              "Перепис mesh на более тонком runtime. Ранний доступ — групп / BEACON / SteamLAN на этом пути пока нет.",
             copy: "Copy",
             copied: "OK",
             footCode: "Код",
-            arch: "Архитектура",
-            migrate: "Карта миграции",
+            migrate: "Релизы",
           },
           en: {
-            kicker: "v3.0.0 Spark · LAN · GPLv3",
+            kicker: "Stable · Spark · MIT",
             heroLine:
-              "P2P messenger for your local network. No cloud, no servers, no accounts — just signal between peers.",
-            ctaDownload: "Get release",
+              "Serverless desktop messenger for one LAN or VPN: text, files, and WebRTC calls. No accounts or infrastructure. Up to 64 peers (IDs 1–64).",
+            ctaDownload: "Get stable",
             ctaSource: "Source",
             navReleases: "Releases",
             nowTitle: "Now",
             nowLead:
-              "Desktop client for LAN / Hamachi / Radmin VPN: chat, 1:1 calls, files, Mesh Pulse. BLIP IDs 1–64.",
+              "Desktop client for LAN / Hamachi / Radmin / Tailscale: chat, 1:1 and group calls, files, Mesh Pulse.",
             f1h: "P2P on your network",
-            f1p: "UDP + mDNS discovery, peer TCP, Mesh Handshake (Ed25519). No sign-up.",
-            f2h: "Chat & calls",
-            f2p: "Text, reactions, file transfer, 1:1 WebRTC calls and screen share.",
+            f1p: "UDP + mDNS discovery, one TCP mesh session per peer, Ed25519 handshake. No sign-up.",
+            f2h: "Chat and calls",
+            f2p: "Messages, reactions, files, WebRTC voice/video, screen share. Groups, BEACON, and SteamLAN on Spark.",
             f3h: "Local control",
-            f3p: "Favorites, block list, LAN status, full EN / RU UI. Your data stays local.",
+            f3p: "Favorites, block list, LAN presence, CraftUI / NestUI, full EN / RU UI. Data stays on your machines.",
             stackTitle: "Stack",
             stackLead:
-              "Releases today ship on Electron. 3.0.0 Rust migration is underway on main: full Tauri cutover.",
+              "Day-to-day installs are Electron Spark. Rust 3.x on Tauri is an open beta — check the badge above for the newest pre-release.",
             stackNowTag: "Stable · Spark",
             stackNowH: "Electron + Vite",
-            stackNowP: "Current builds: Electron, Vite, vanilla renderer. Windows / macOS 12+ / Linux.",
-            stackNextTag: "Next · Rust",
+            stackNowP:
+              "Full feature line: CraftUI / NestUI, Windows 10/11, macOS 12+, Linux AppImage / deb.",
+            stackNextTag: "Beta · Rust",
             stackNextH: "Tauri 2 + Rust + React",
             stackNextP:
-              "New UI and Rust network core. Same LAN product on a thinner runtime — no dual-stack.",
+              "Mesh rewrite on a thinner runtime. Early access — groups / BEACON / SteamLAN not on this path yet.",
             copy: "Copy",
             copied: "OK",
             footCode: "Code",
-            arch: "Architecture",
-            migrate: "Migration map",
+            migrate: "Releases",
           },
         };
 
