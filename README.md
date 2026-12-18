@@ -9,6 +9,9 @@ BLIP is a serverless desktop messenger for machines on one LAN or VPN: text, fil
 [![Downloads](https://img.shields.io/github/downloads/krwg/blip/total)](https://github.com/krwg/blip/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/krwg/blip/ci.yml?branch=main)](https://github.com/krwg/blip/actions/workflows/ci.yml)
+[![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/krwg/blip/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-12%2B-111111?logo=apple&logoColor=white)](https://github.com/krwg/blip/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-AppImage%20%7C%20deb-FCC624?logo=linux&logoColor=black)](https://github.com/krwg/blip/releases/latest)
 
 [Русский](README.ru.md) · [Site](https://krwg.github.io/blip/) · [Issues](https://github.com/krwg/blip/issues) · [Releases](https://github.com/krwg/blip/releases)
 
@@ -18,25 +21,26 @@ BLIP is a serverless desktop messenger for machines on one LAN or VPN: text, fil
 
 | Line | Role |
 |------|------|
-| **[2.5.0 Spark](https://github.com/krwg/blip/releases/tag/v2.5.0)** | Stable — last Electron client; full feature set (groups, BEACON, SteamLAN, CraftUI/NestUI) |
-| **Rust 3.x (Tauri)** | Pre-release — mesh rewrite; see the **Rust beta** badge for the newest tagged beta |
+| **[Stable / Spark](https://github.com/krwg/blip/releases/latest)** | Last Electron client — full feature set (groups, BEACON, SteamLAN, CraftUI/NestUI). Version is on the **stable** badge. |
+| **Rust 3.x (Tauri)** | Pre-release mesh rewrite — newest tagged beta is on the **beta** badge |
 
-Day-to-day: install **2.5.0**. Try Rust only if you want early access and can live with gaps (no groups / BEACON / SteamLAN yet on that path).
+Day-to-day: install [the latest stable](https://github.com/krwg/blip/releases/latest). Try Rust only for early access; that path still lacks groups / BEACON / SteamLAN.
 
 ## Quick start
 
-1. Download **2.5.0** from [Releases](https://github.com/krwg/blip/releases/tag/v2.5.0) (Windows 10/11, macOS 12+, Linux `.AppImage` / `.deb`).
+1. Download the latest stable from [Releases](https://github.com/krwg/blip/releases/latest) (Windows 10/11, macOS 12+, Linux `.AppImage` / `.deb`).
 2. Allow **UDP 42069** and **TCP 42070** in the firewall.
 3. Start BLIP on two devices on the same LAN or VPN, pick different IDs (1–64).
 
-Installers are not code-signed. Windows SmartScreen / macOS Gatekeeper may warn — use *More info → Run anyway* or right-click → *Open*. Verify downloads with SHA-256:
+Installers are not Apple/Microsoft code-signed, so SmartScreen / Gatekeeper may warn (*More info → Run anyway*, or right-click → *Open*). Each release ships a `SHA256SUMS` file next to the installers:
 
-| Asset | SHA-256 |
-|-------|---------|
-| `BLIP-Setup-2.5.0.exe` | `3dd355ecb6809a73aa2fb4d37d284e70722f85b926342e77bd81ac6db83b75a6` |
-| `BLIP-2.5.0-Portable.exe` | `d72868d2050b4c4739bd197b25f4aece7e19c4c95c54e8163782bfafe579462e` |
-| `BLIP-2.5.0-linux-x86_64.AppImage` | `4161a4fb1531093899ccaaaf9e3a3ca8a617902c3bde5853791f1f5c67a79069` |
-| `BLIP_2.5.0_linux_amd64.deb` | `aeb750b007a5291f1e1d17361073fab7b9207a8cd8d88c0cbb9a56fe340034c3` |
+```bash
+# after downloading the asset and SHA256SUMS from the same release page
+sha256sum -c SHA256SUMS --ignore-missing
+# Windows (PowerShell): Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256
+```
+
+A checksum from the same release page catches a corrupt download. It does **not** prove the release was not replaced if the GitHub account or repo is compromised. For provenance of CI-built artifacts, prefer [GitHub artifact attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) (`actions/attest-build-provenance`) and verify with `gh attestation verify <file> --repo krwg/blip` when an attestation is attached to that release.
 
 Two BLIP processes on one PC will fail — both bind the same ports. Use a second machine, a bridged VM, or a VPN between hosts.
 
@@ -77,18 +81,18 @@ flowchart LR
 
 **Security (Electron Spark).** Each device holds an Ed25519 key used to sign UDP announces and the TCP mesh handshake. After handshake, Electron↔Electron payloads use X25519 + AES-GCM. Trust is TOFU: the first accepted key for a BLIP ID is remembered; a later key change for the same ID is rejected unless you clear known peers / re-confirm.
 
-BLIP ID 1–64 is a dial address, not a cryptographic identity — anyone on the subnet can claim an unused number. Signing stops trivial spoofing of an already-seen peer’s announce; it does not stop a malicious LAN host, and the first contact is MITM-sensitive until TOFU pins the key. Cross-stack sessions with Rust beta use a transitional plaintext bridge after TOFU — see the 2.5.0 release notes.
+BLIP ID 1–64 is a dial address, not a cryptographic identity — anyone on the subnet can claim an unused number. Signing stops trivial spoofing of an already-seen peer’s announce; it does not stop a malicious LAN host, and the first contact is MITM-sensitive until TOFU pins the key. Cross-stack sessions with Rust beta use a transitional plaintext bridge after TOFU — see the Spark release notes on [Releases](https://github.com/krwg/blip/releases/latest).
 
 ## Limitations
 
 - Fixed ports; one running instance per machine
 - No relay and no NAT traversal — same L2 segment or a VPN that joins peers
-- Installers are unsigned (use the SHA-256 table above)
+- Installers are not vendor code-signed; use `SHA256SUMS` / attestations as above
 - Desktop only (no mobile app)
 
 ## Build from source
 
-Stable Electron line lives on tag [`v2.5.0`](https://github.com/krwg/blip/tree/v2.5.0) / branch `release/2.5.0-spark`. Current `main` is the Tauri/Rust beta:
+Stable Electron builds come from the Spark release branch (`release/2.5.0-spark` / the tag on [latest stable](https://github.com/krwg/blip/releases/latest)). Current `main` is the Tauri/Rust beta:
 
 ```bash
 git clone https://github.com/krwg/blip.git

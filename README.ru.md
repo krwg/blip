@@ -5,10 +5,13 @@
 BLIP — десктопный мессенджер без серверов для машин в одной LAN или VPN: текст, файлы и звонки WebRTC без аккаунтов и инфраструктуры. Пиры находят друг друга через UDP-broadcast и mDNS; каждая пара говорит по одной зашифрованной TCP-сессии. До 64 участников в сети (ID 1–64).
 
 [![Stable](https://img.shields.io/github/v/release/krwg/blip?label=stable)](https://github.com/krwg/blip/releases/latest)
-[![Rust beta](https://img.shields.io/github/v/release/krwg/blip?include_prereleases&filter=*beta*&label=Rust%20beta)](https://github.com/krwg/blip/releases?q=prerelease%3Atrue)
+[![beta](https://img.shields.io/github/v/release/krwg/blip?include_prereleases&filter=*beta*&label=beta)](https://github.com/krwg/blip/releases?q=prerelease%3Atrue)
 [![Downloads](https://img.shields.io/github/downloads/krwg/blip/total)](https://github.com/krwg/blip/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/krwg/blip/ci.yml?branch=main)](https://github.com/krwg/blip/actions/workflows/ci.yml)
+[![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/krwg/blip/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-12%2B-111111?logo=apple&logoColor=white)](https://github.com/krwg/blip/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-AppImage%20%7C%20deb-FCC624?logo=linux&logoColor=black)](https://github.com/krwg/blip/releases/latest)
 
 [English](README.md) · [Сайт](https://krwg.github.io/blip/) · [Issues](https://github.com/krwg/blip/issues) · [Релизы](https://github.com/krwg/blip/releases)
 
@@ -18,25 +21,26 @@ BLIP — десктопный мессенджер без серверов дл�
 
 | Линейка | Роль |
 |---------|------|
-| **[2.5.0 Spark](https://github.com/krwg/blip/releases/tag/v2.5.0)** | Стабильная — последний Electron-клиент; полный набор (группы, BEACON, SteamLAN, CraftUI/NestUI) |
-| **Rust 3.x (Tauri)** | Пререлиз — перепис mesh; актуальный тег смотрите на бейдже **Rust beta** |
+| **[Stable / Spark](https://github.com/krwg/blip/releases/latest)** | Последний Electron-клиент — полный набор (группы, BEACON, SteamLAN, CraftUI/NestUI). Номер версии — на бейдже **stable**. |
+| **Rust 3.x (Tauri)** | Пререлиз переписа mesh — актуальный тег на бейдже **beta** |
 
-Для повседневной работы ставьте **2.5.0**. Rust — только если нужен ранний доступ и вы готовы к пробелам (на этом пути пока нет групп / BEACON / SteamLAN).
+Для повседневной работы ставьте [последний stable](https://github.com/krwg/blip/releases/latest). Rust — только для раннего доступа; на этом пути пока нет групп / BEACON / SteamLAN.
 
 ## Быстрый старт
 
-1. Скачайте **2.5.0** с [Releases](https://github.com/krwg/blip/releases/tag/v2.5.0) (Windows 10/11, macOS 12+, Linux `.AppImage` / `.deb`).
+1. Скачайте последний stable с [Releases](https://github.com/krwg/blip/releases/latest) (Windows 10/11, macOS 12+, Linux `.AppImage` / `.deb`).
 2. Разрешите в фаерволе **UDP 42069** и **TCP 42070**.
 3. Запустите BLIP на двух устройствах в одной LAN или VPN и выберите разные ID (1–64).
 
-Сборки пока без цифровой подписи. Windows SmartScreen / macOS Gatekeeper могут ругаться — *Подробнее → Выполнить в любом случае* или ПКМ → *Открыть*. Проверяйте загрузки по SHA-256:
+Сборки не подписаны у Apple/Microsoft, поэтому SmartScreen / Gatekeeper могут ругаться (*Подробнее → Выполнить в любом случае* или ПКМ → *Открыть*). Рядом с установщиками в релизе лежит файл `SHA256SUMS`:
 
-| Файл | SHA-256 |
-|------|---------|
-| `BLIP-Setup-2.5.0.exe` | `3dd355ecb6809a73aa2fb4d37d284e70722f85b926342e77bd81ac6db83b75a6` |
-| `BLIP-2.5.0-Portable.exe` | `d72868d2050b4c4739bd197b25f4aece7e19c4c95c54e8163782bfafe579462e` |
-| `BLIP-2.5.0-linux-x86_64.AppImage` | `4161a4fb1531093899ccaaaf9e3a3ca8a617902c3bde5853791f1f5c67a79069` |
-| `BLIP_2.5.0_linux_amd64.deb` | `aeb750b007a5291f1e1d17361073fab7b9207a8cd8d88c0cbb9a56fe340034c3` |
+```bash
+# скачайте ассет и SHA256SUMS с той же страницы релиза
+sha256sum -c SHA256SUMS --ignore-missing
+# Windows (PowerShell): Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256
+```
+
+Хэш со страницы релиза ловит битую загрузку. Он **не** доказывает, что релиз не подменили при компрометации аккаунта или репозитория на GitHub. Для происхождения CI-артефактов смотрите [artifact attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) (`actions/attest-build-provenance`) и проверяйте через `gh attestation verify <файл> --repo krwg/blip`, когда к релизу приложена attestation.
 
 Два процесса BLIP на одном ПК не заработают — оба занимают одни и те же порты. Нужна вторая машина, ВМ с bridged-сетью или VPN между хостами.
 
@@ -77,18 +81,18 @@ flowchart LR
 
 **Безопасность (Electron Spark).** У каждого устройства ключ Ed25519: им подписываются UDP-анонсы и TCP handshake. После handshake между Electron-пирами полезные данные идут через X25519 + AES-GCM. Доверие — TOFU: первый принятый ключ для BLIP ID запоминается; смена ключа у того же ID отклоняется, пока не сбросите known peers / не подтвердите заново.
 
-BLIP ID 1–64 — это номер для набора, а не криптографическая личность: любой хост в подсети может занять свободный номер. Подпись мешает подделать анонс уже известного пира, но не защищает от злонамеренного узла в LAN; первый контакт уязвим к MITM, пока TOFU не закрепит ключ. Сессии со стеком Rust beta после TOFU идут по переходному plaintext-мосту — см. заметки к 2.5.0.
+BLIP ID 1–64 — это номер для набора, а не криптографическая личность: любой хост в подсети может занять свободный номер. Подпись мешает подделать анонс уже известного пира, но не защищает от злонамеренного узла в LAN; первый контакт уязвим к MITM, пока TOFU не закрепит ключ. Сессии со стеком Rust beta после TOFU идут по переходному plaintext-мосту — см. заметки Spark на [Releases](https://github.com/krwg/blip/releases/latest).
 
 ## Ограничения
 
 - Фиксированные порты; один запущенный экземпляр на машину
 - Нет релея и обхода NAT — один L2-сегмент или VPN, который связывает пиров
-- Установщики без подписи (см. таблицу SHA-256 выше)
+- Установщики без vendor-подписи; используйте `SHA256SUMS` / attestations выше
 - Только десктоп (мобильного клиента нет)
 
 ## Сборка из исходников
 
-Стабильный Electron — тег [`v2.5.0`](https://github.com/krwg/blip/tree/v2.5.0) / ветка `release/2.5.0-spark`. Текущий `main` — Tauri/Rust-бета:
+Стабильный Electron собирается из Spark-ветки (`release/2.5.0-spark` / тег [latest stable](https://github.com/krwg/blip/releases/latest)). Текущий `main` — Tauri/Rust-бета:
 
 ```bash
 git clone https://github.com/krwg/blip.git
