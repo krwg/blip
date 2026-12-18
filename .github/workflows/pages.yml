@@ -23,11 +23,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Assemble static site
+        run: |
+          mkdir -p _site/assets/shots _site/ru
+          cp docs/.nojekyll _site/.nojekyll
+          cp docs/index.html _site/index.html
+          cp docs/ru/index.html _site/ru/index.html
+          cp docs/og-image.png _site/og-image.png
+          cp docs/assets/style.css docs/assets/main.js docs/assets/grid.js _site/assets/
+          if [ -f docs/assets/shots/.gitkeep ]; then cp docs/assets/shots/.gitkeep _site/assets/shots/; fi
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: _site
 
       - uses: actions/deploy-pages@v4
         id: deployment

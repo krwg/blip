@@ -150,18 +150,22 @@ pre { margin-top: 16px; border: 1px solid var(--line); background: var(--panel);
 #ver { text-transform: none; letter-spacing: 0.04em; }
 
 .dl-modal {
+  box-sizing: border-box;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--fg);
   padding: 0;
   width: min(560px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
   overflow: auto;
   position: fixed;
-  inset: 0;
-  margin: auto;
-  height: fit-content;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
 }
+.dl-modal[open] { display: block; }
 .dl-modal::backdrop { background: rgba(0, 0, 0, 0.72); }
 .dl-panel { padding: 22px; display: grid; gap: 18px; }
 .dl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

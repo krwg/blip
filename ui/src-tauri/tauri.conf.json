@@ -32,7 +32,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi", "dmg", "app"],
+    "targets": ["nsis", "msi", "dmg", "app", "appimage", "deb"],
     "publisher": "krwg",
     "shortDescription": "P2P LAN messenger",
     "longDescription": "BLIP — text, voice, and video over LAN. Tauri 2 + Rust + NestUI. No cloud accounts.",

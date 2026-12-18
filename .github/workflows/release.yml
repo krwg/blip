@@ -49,8 +49,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: BLIP 3.0.0-beta.1 — Rust
-          body_path: docs/release-notes-v3.0.0-beta.1-rust-github.md
+          name: BLIP 3.0.0-beta.2 — Rust
+          body_path: docs/release-notes-v3.0.0-beta.2-rust-github.md
           prerelease: true
           fail_on_unmatched_files: false
           files: |
@@ -71,11 +71,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Intel (macOS 12+ via minimumSystemVersion)
           - target: x86_64-apple-darwin
             arch: x64
             runner: macos-13
-          # Apple Silicon
           - target: aarch64-apple-darwin
             arch: aarch64
             runner: macos-14
@@ -102,13 +100,55 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: BLIP 3.0.0-beta.1 — Rust
-          body_path: docs/release-notes-v3.0.0-beta.1-rust-github.md
+          name: BLIP 3.0.0-beta.2 — Rust
+          body_path: docs/release-notes-v3.0.0-beta.2-rust-github.md
           prerelease: true
           fail_on_unmatched_files: false
           files: |
             ui/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
             ui/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
             ui/src-tauri/target/release/bundle/dmg/*.dmg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux bundling deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install frontend
+        run: npm ci
+
+      - name: Build Tauri (AppImage + deb)
+        run: npm run tauri -- build --bundles appimage,deb
+
+      - name: Upload Linux artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: BLIP 3.0.0-beta.2 — Rust
+          body_path: docs/release-notes-v3.0.0-beta.2-rust-github.md
+          prerelease: true
+          fail_on_unmatched_files: false
+          files: |
+            ui/src-tauri/target/release/bundle/appimage/*.AppImage
+            ui/src-tauri/target/release/bundle/deb/*.deb
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
