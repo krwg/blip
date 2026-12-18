@@ -57,14 +57,8 @@
         <h1 id="h1">The internet is down. The LAN isn't.</h1>
         <p class="sub">BLIP is a serverless desktop messenger. <b>Pick a number from 1 to 64</b>, open BLIP on two machines on the same network or VPN, and they find each other. Text, files, voice and video, with no accounts and no servers.</p>
         <div class="cta">
-          <a class="btn btn-primary" id="dl" href="https://github.com/krwg/blip/releases/latest">Download stable</a>
+          <button class="btn btn-primary" id="dl" type="button">Download</button>
           <a class="btn" href="https://github.com/krwg/blip">Source on GitHub</a>
-          <p class="cta-note"><span id="dl-meta"></span> Installers are unsigned: <a href="#verify">verify SHA256SUMS</a> · <a href="https://github.com/krwg/blip/releases/latest">latest release</a></p>
-          <div class="os-links" id="os-links" aria-label="Downloads by platform">
-            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Windows</a>
-            <a class="chip" href="https://github.com/krwg/blip/releases/latest">macOS</a>
-            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Linux</a>
-          </div>
         </div>
       </div>
 
@@ -75,18 +69,6 @@
         </div>
         <canvas id="grid" width="480" height="480" tabindex="0" role="img" aria-label="Interactive demo: an 8 by 8 grid of BLIP IDs. Click a cell or use the arrow keys to choose your ID."></canvas>
         <p class="gridfoot" id="grid-note">Click a cell to choose your ID. Peers announce over UDP and appear with their ping.</p>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="hi-t">
-      <div class="wrap">
-        <h2 id="hi-t" class="visually-hidden" hidden>At a glance</h2>
-        <ul class="highlights">
-          <li><b>No accounts</b><span>No signup, no cloud tenant, no central server.</span></li>
-          <li><b>LAN or VPN</b><span>Same segment, Hamachi, Radmin, Tailscale — same discovery.</span></li>
-          <li><b>Chat · files · calls</b><span>TCP mesh plus WebRTC voice and video.</span></li>
-          <li><b>IDs 1–64</b><span>Pick a number on the grid. Conflicts checked over TCP.</span></li>
-        </ul>
       </div>
     </section>
 
@@ -245,6 +227,33 @@ shasum -a 256 BLIP-*-mac-*.dmg
     </div>
   </footer>
 
+  <dialog class="dl-modal" id="dl-modal" aria-labelledby="dl-modal-title">
+    <div class="dl-panel">
+      <div class="dl-head">
+        <h2 id="dl-modal-title">Download BLIP</h2>
+        <button class="chip" id="dl-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="dl-tag mono" id="dl-tag"></p>
+      <fieldset class="dl-field">
+        <legend>Channel</legend>
+        <label class="dl-choice"><input type="radio" name="dl-channel" id="dl-channel-stable" value="stable" checked /> Stable</label>
+        <label class="dl-choice"><input type="radio" name="dl-channel" id="dl-channel-beta" value="beta" /> Beta test</label>
+      </fieldset>
+      <fieldset class="dl-field" id="dl-os">
+        <legend>OS</legend>
+        <label class="dl-choice"><input type="radio" name="dl-os" value="win" /> Windows</label>
+        <label class="dl-choice"><input type="radio" name="dl-os" value="mac" /> macOS</label>
+        <label class="dl-choice"><input type="radio" name="dl-os" value="linux" /> Linux</label>
+      </fieldset>
+      <fieldset class="dl-field">
+        <legend>Build</legend>
+        <select id="dl-asset" class="dl-select"></select>
+        <p class="dl-empty" id="dl-asset-empty" hidden>No installer for this OS in the selected release.</p>
+      </fieldset>
+      <button class="btn btn-primary dl-go" id="dl-go" type="button">Download file</button>
+    </div>
+  </dialog>
+
   <script>
     window.BLIP_I18N = {
       status: "ID {id} · {n} peers found",
@@ -257,14 +266,7 @@ shasum -a 256 BLIP-*-mac-*.dmg
       aria: "Interactive demo: an 8 by 8 grid of BLIP IDs. Click a cell or use the arrow keys to choose your ID.",
       toLight: "Light theme",
       toDark: "Dark theme",
-      dl_win: "Download for Windows · {v}",
-      dl_mac: "Download for macOS · {v}",
-      dl_linux: "Download for Linux · {v}",
-      dlGeneric: "Download stable · {v}",
-      dlMeta: "{size} MB.",
-      osWin: "Windows",
-      osMac: "macOS",
-      osLinux: "Linux",
+      dlOpen: "Download",
       copyHint: "Click to copy hash",
       copied: "Copied",
     };

@@ -57,14 +57,8 @@
         <h1 id="h1">Интернета нет. Сеть есть.</h1>
         <p class="sub">BLIP — десктопный мессенджер без серверов. <b>Выберите число от 1 до 64</b>, откройте BLIP на двух машинах в одной сети или VPN, и они найдут друг друга. Текст, файлы, голос и видео. Без аккаунтов и серверов.</p>
         <div class="cta">
-          <a class="btn btn-primary" id="dl" href="https://github.com/krwg/blip/releases/latest">Скачать stable</a>
+          <button class="btn btn-primary" id="dl" type="button">Скачать</button>
           <a class="btn" href="https://github.com/krwg/blip">Исходники на GitHub</a>
-          <p class="cta-note"><span id="dl-meta"></span> Установщики не подписаны: <a href="#verify">проверьте SHA256SUMS</a> · <a href="https://github.com/krwg/blip/releases/latest">последний релиз</a></p>
-          <div class="os-links" id="os-links" aria-label="Загрузки по платформам">
-            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Windows</a>
-            <a class="chip" href="https://github.com/krwg/blip/releases/latest">macOS</a>
-            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Linux</a>
-          </div>
         </div>
       </div>
 
@@ -75,18 +69,6 @@
         </div>
         <canvas id="grid" width="480" height="480" tabindex="0" role="img" aria-label="Интерактивная демонстрация: сетка 8 на 8 из ID BLIP. Выберите ID кликом или стрелками."></canvas>
         <p class="gridfoot" id="grid-note">Кликните по клетке, чтобы выбрать ID. Участники объявляются по UDP и появляются с пингом.</p>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="hi-t">
-      <div class="wrap">
-        <h2 id="hi-t" hidden>Коротко</h2>
-        <ul class="highlights">
-          <li><b>Без аккаунтов</b><span>Нет регистрации, облака и центрального сервера.</span></li>
-          <li><b>LAN или VPN</b><span>Один сегмент, Hamachi, Radmin, Tailscale — одно обнаружение.</span></li>
-          <li><b>Чат · файлы · звонки</b><span>TCP-mesh и WebRTC для голоса и видео.</span></li>
-          <li><b>ID 1–64</b><span>Число на сетке. Конфликты проверяются по TCP.</span></li>
-        </ul>
       </div>
     </section>
 
@@ -245,6 +227,33 @@ shasum -a 256 BLIP-*-mac-*.dmg
     </div>
   </footer>
 
+  <dialog class="dl-modal" id="dl-modal" aria-labelledby="dl-modal-title">
+    <div class="dl-panel">
+      <div class="dl-head">
+        <h2 id="dl-modal-title">Скачать BLIP</h2>
+        <button class="chip" id="dl-close" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="dl-tag mono" id="dl-tag"></p>
+      <fieldset class="dl-field">
+        <legend>Канал</legend>
+        <label class="dl-choice"><input type="radio" name="dl-channel" id="dl-channel-stable" value="stable" checked /> Stable</label>
+        <label class="dl-choice"><input type="radio" name="dl-channel" id="dl-channel-beta" value="beta" /> Участвовать в бета-тесте</label>
+      </fieldset>
+      <fieldset class="dl-field" id="dl-os">
+        <legend>ОС</legend>
+        <label class="dl-choice"><input type="radio" name="dl-os" value="win" /> Windows</label>
+        <label class="dl-choice"><input type="radio" name="dl-os" value="mac" /> macOS</label>
+        <label class="dl-choice"><input type="radio" name="dl-os" value="linux" /> Linux</label>
+      </fieldset>
+      <fieldset class="dl-field">
+        <legend>Сборка</legend>
+        <select id="dl-asset" class="dl-select"></select>
+        <p class="dl-empty" id="dl-asset-empty" hidden>В выбранном релизе нет установщика для этой ОС.</p>
+      </fieldset>
+      <button class="btn btn-primary dl-go" id="dl-go" type="button">Скачать файл</button>
+    </div>
+  </dialog>
+
   <script>
     window.BLIP_I18N = {
       status: "ID {id} · найдено участников: {n}",
@@ -257,14 +266,7 @@ shasum -a 256 BLIP-*-mac-*.dmg
       aria: "Интерактивная демонстрация: сетка 8 на 8 из ID BLIP. Выберите ID кликом или стрелками.",
       toLight: "Светлая тема",
       toDark: "Тёмная тема",
-      dl_win: "Скачать для Windows · {v}",
-      dl_mac: "Скачать для macOS · {v}",
-      dl_linux: "Скачать для Linux · {v}",
-      dlGeneric: "Скачать stable · {v}",
-      dlMeta: "{size} МБ.",
-      osWin: "Windows",
-      osMac: "macOS",
-      osLinux: "Linux",
+      dlOpen: "Скачать",
       copyHint: "Кликните, чтобы скопировать хэш",
       copied: "Скопировано",
     };

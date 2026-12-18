@@ -3,12 +3,12 @@
 
   const T = window.BLIP_I18N || {};
   const REPO = "krwg/blip";
-  const API = `https://api.github.com/repos/${REPO}/releases/latest`;
-  const CACHE_KEY = "blip_latest_release_v2";
+  const API_LATEST = `https://api.github.com/repos/${REPO}/releases/latest`;
+  const API_LIST = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
+  const CACHE_KEY = "blip_releases_v3";
   const CACHE_MS = 10 * 60 * 1000;
 
   const root = document.documentElement;
-  const fmt = (s, o) => String(s || "").replace(/\{(\w+)\}/g, (_, k) => (o && o[k] != null ? o[k] : ""));
 
   const themeBtn = document.getElementById("theme");
   const paintTheme = () => {
@@ -32,20 +32,27 @@
   const detectOS = () => {
     const uaData = navigator.userAgentData && navigator.userAgentData.platform;
     const s = `${uaData || ""} ${navigator.platform || ""} ${navigator.userAgent || ""}`;
-    if (/android|iphone|ipad|ipod/i.test(s)) return null;
+    if (/android|iphone|ipad|ipod/i.test(s)) return "win";
     if (/win/i.test(s)) return "win";
     if (/mac/i.test(s)) return "mac";
     if (/linux|x11|cros/i.test(s)) return "linux";
+    return "win";
+  };
+
+  const osOf = (name) => {
+    if (/\.exe$/i.test(name) || /win/i.test(name)) return "win";
+    if (/\.dmg$/i.test(name) || /mac|\.pkg$/i.test(name)) return "mac";
+    if (/\.AppImage$/i.test(name) || /\.deb$/i.test(name) || /linux/i.test(name)) return "linux";
     return null;
   };
 
-  const pickAsset = (assets, os) => {
-    const by = (re, not) => assets.find((a) => re.test(a.name) && !(not && not.test(a.name)));
-    if (os === "win") return by(/\.exe$/i, /portable/i) || by(/\.exe$/i);
-    if (os === "mac") return by(/\.dmg$/i) || by(/mac.*\.zip$/i);
-    if (os === "linux") return by(/\.AppImage$/i) || by(/\.deb$/i);
-    return null;
-  };
+  const isInstaller = (name) =>
+    !/^SHA256SUMS$/i.test(name) &&
+    !/\.(blockmap|ya?ml|json|txt|md|sig|asc)$/i.test(name) &&
+    /\.(exe|dmg|pkg|AppImage|deb|rpm|msi|zip)$/i.test(name);
+
+  const assetsForOs = (assets, os) =>
+    (assets || []).filter((a) => isInstaller(a.name) && osOf(a.name) === os);
 
   const parseSums = (text) => {
     const out = [];
@@ -100,22 +107,15 @@
     }
   };
 
-  const paintOs = (assets, releaseUrl) => {
-    const row = document.getElementById("os-links");
-    if (!row) return;
-    const labels = { win: T.osWin || "Windows", mac: T.osMac || "macOS", linux: T.osLinux || "Linux" };
-    row.textContent = "";
-    for (const os of ["win", "mac", "linux"]) {
-      const a = document.createElement("a");
-      a.className = "chip";
-      const asset = pickAsset(assets, os);
-      a.href = asset ? asset.url : releaseUrl;
-      a.textContent = labels[os];
-      row.append(a);
-    }
-  };
+  const mapRelease = (j) => ({
+    tag: j.tag_name,
+    name: j.name || j.tag_name,
+    url: j.html_url,
+    prerelease: !!j.prerelease,
+    assets: (j.assets || []).map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest || "" })),
+  });
 
-  const getRelease = async () => {
+  const getReleases = async () => {
     try {
       const raw = sessionStorage.getItem(CACHE_KEY);
       if (raw) {
@@ -123,14 +123,21 @@
         if (Date.now() - c.t < CACHE_MS) return c.d;
       }
     } catch (_) {}
-    const res = await fetch(API, { headers: { Accept: "application/vnd.github+json" } });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const j = await res.json();
-    const d = {
-      tag: j.tag_name,
-      url: j.html_url,
-      assets: (j.assets || []).map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest || "" })),
-    };
+
+    const headers = { Accept: "application/vnd.github+json" };
+    const [latestRes, listRes] = await Promise.all([
+      fetch(API_LATEST, { headers }),
+      fetch(API_LIST, { headers }),
+    ]);
+    if (!latestRes.ok) throw new Error("HTTP " + latestRes.status);
+    const latest = mapRelease(await latestRes.json());
+    let beta = null;
+    if (listRes.ok) {
+      const list = await listRes.json();
+      const hit = (list || []).find((r) => r.prerelease && /beta/i.test(r.tag_name || ""));
+      if (hit) beta = mapRelease(hit);
+    }
+    const d = { stable: latest, beta };
     try {
       sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), d }));
     } catch (_) {}
@@ -153,30 +160,127 @@
   };
 
   const btn = document.getElementById("dl");
-  const meta = document.getElementById("dl-meta");
   const ver = document.getElementById("ver");
   const sums = document.getElementById("sums");
+  const modal = document.getElementById("dl-modal");
+  const channelStable = document.getElementById("dl-channel-stable");
+  const channelBeta = document.getElementById("dl-channel-beta");
+  const osGroup = document.getElementById("dl-os");
+  const assetSelect = document.getElementById("dl-asset");
+  const assetEmpty = document.getElementById("dl-asset-empty");
+  const tagEl = document.getElementById("dl-tag");
+  const goBtn = document.getElementById("dl-go");
+  const closeBtn = document.getElementById("dl-close");
 
-  getRelease()
-    .then(async (rel) => {
-      const v = String(rel.tag || "").replace(/^v/i, "");
-      if (ver && v) ver.textContent = "v" + v;
+  let catalog = null;
+  let selectedOs = detectOS();
 
-      const os = detectOS();
-      const asset = os ? pickAsset(rel.assets, os) : null;
-      if (btn) {
-        if (asset) {
-          btn.href = asset.url;
-          btn.textContent = fmt(T["dl_" + os], { v });
-          if (meta) meta.textContent = fmt(T.dlMeta, { size: (asset.size / 1048576).toFixed(0), name: asset.name });
-        } else {
-          btn.href = rel.url;
-          btn.textContent = fmt(T.dlGeneric, { v });
-        }
+  const currentRelease = () => {
+    if (!catalog) return null;
+    const betaOn = channelBeta && channelBeta.checked;
+    if (betaOn && catalog.beta) return catalog.beta;
+    return catalog.stable;
+  };
+
+  const refreshAssets = () => {
+    if (!assetSelect) return;
+    const rel = currentRelease();
+    const list = rel ? assetsForOs(rel.assets, selectedOs) : [];
+    assetSelect.textContent = "";
+    if (tagEl) tagEl.textContent = rel ? rel.tag : "";
+    if (!list.length) {
+      assetSelect.hidden = true;
+      if (assetEmpty) assetEmpty.hidden = false;
+      if (goBtn) goBtn.disabled = true;
+      return;
+    }
+    assetSelect.hidden = false;
+    if (assetEmpty) assetEmpty.hidden = true;
+    for (const a of list) {
+      const opt = document.createElement("option");
+      opt.value = a.url;
+      const mb = a.size ? ` · ${(a.size / 1048576).toFixed(0)} MB` : "";
+      opt.textContent = a.name + mb;
+      assetSelect.append(opt);
+    }
+    if (goBtn) goBtn.disabled = false;
+  };
+
+  const openModal = () => {
+    if (!modal) {
+      window.location.href = "https://github.com/krwg/blip/releases/latest";
+      return;
+    }
+    selectedOs = detectOS();
+    if (osGroup) {
+      for (const input of osGroup.querySelectorAll('input[name="dl-os"]')) {
+        input.checked = input.value === selectedOs;
       }
+    }
+    if (channelStable) channelStable.checked = true;
+    if (channelBeta) {
+      channelBeta.disabled = !(catalog && catalog.beta);
+      if (channelBeta.disabled && channelStable) channelStable.checked = true;
+    }
+    refreshAssets();
+    if (typeof modal.showModal === "function") modal.showModal();
+    else modal.setAttribute("open", "");
+  };
 
-      paintOs(rel.assets, rel.url);
-      paintSums(await loadSums(rel));
+  const closeModal = () => {
+    if (!modal) return;
+    if (typeof modal.close === "function") modal.close();
+    else modal.removeAttribute("open");
+  };
+
+  const startDownload = () => {
+    const url = assetSelect && assetSelect.value;
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.rel = "noopener";
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    closeModal();
+  };
+
+  if (btn) {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      openModal();
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener("click", closeModal);
+  if (goBtn) goBtn.addEventListener("click", startDownload);
+  if (channelStable) channelStable.addEventListener("change", refreshAssets);
+  if (channelBeta) channelBeta.addEventListener("change", refreshAssets);
+  if (osGroup) {
+    osGroup.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t && t.name === "dl-os") {
+        selectedOs = t.value;
+        refreshAssets();
+      }
+    });
+  }
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+  }
+
+  getReleases()
+    .then(async (data) => {
+      catalog = data;
+      const v = String((data.stable && data.stable.tag) || "").replace(/^v/i, "");
+      if (ver && v) ver.textContent = "v" + v;
+      if (btn) btn.textContent = T.dlOpen || "Download";
+      if (channelBeta) channelBeta.disabled = !data.beta;
+      paintSums(await loadSums(data.stable));
     })
-    .catch(() => {});
+    .catch(() => {
+      if (btn) btn.textContent = T.dlOpen || "Download";
+    });
 })();
