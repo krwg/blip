@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BLIP — мессенджер для локальной сети, а не для интернета</title>
+  <meta name="description" content="BLIP — десктопный мессенджер без серверов для одной LAN или VPN. Выберите ID от 1 до 64, откройте на двух машинах, и они найдут друг друга. Текст, файлы, голос и видео. Без аккаунтов." />
+  <link rel="canonical" href="https://krwg.github.io/blip/ru/" />
+  <link rel="alternate" hreflang="en" href="https://krwg.github.io/blip/" />
+  <link rel="alternate" hreflang="ru" href="https://krwg.github.io/blip/ru/" />
+  <link rel="alternate" hreflang="x-default" href="https://krwg.github.io/blip/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BLIP" />
+  <meta property="og:url" content="https://krwg.github.io/blip/ru/" />
+  <meta property="og:title" content="BLIP — интернета нет, сеть есть" />
+  <meta property="og:description" content="Десктопный мессенджер без серверов для одной LAN или VPN. Выберите ID от 1 до 64 и найдите своих. Без аккаунтов." />
+  <meta property="og:image" content="https://krwg.github.io/blip/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0a0a'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%2300ffc8'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%2300ffc8' fill-opacity='.5'/%3E%3C/svg%3E" />
+  <script>try{var t=localStorage.getItem("blip_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">К содержимому</a>
+
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./">BL<i>I</i>P</a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a class="chip" href="#how">Как работает</a>
+        <a class="chip" href="#security">Безопасность</a>
+        <a class="chip" href="https://github.com/krwg/blip">GitHub</a>
+        <a class="chip" href="../" hreflang="en" lang="en">EN</a>
+        <button class="chip" id="theme" type="button" aria-label="Светлая тема">&#9728;</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="h1">
+      <div>
+        <p class="eyebrow">
+          Открытый код · MIT · Spark
+          <span id="ver"></span>
+          <a class="eyebrow-badge" href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue" title="Актуальная Rust beta">
+            <img alt="Rust beta" src="https://img.shields.io/github/v/release/krwg/blip?include_prereleases&amp;filter=*beta*&amp;label=Rust%20beta" height="20" />
+          </a>
+        </p>
+        <h1 id="h1">Интернета нет. Сеть есть.</h1>
+        <p class="sub">BLIP — десктопный мессенджер без серверов для одной LAN или VPN. <b>Выберите число от 1 до 64</b>, откройте на двух машинах — они найдут друг друга. Текст, файлы, голос и видео. Без аккаунтов.</p>
+        <div class="cta">
+          <a class="btn btn-primary" id="dl" href="https://github.com/krwg/blip/releases/latest">Скачать stable</a>
+          <a class="btn" href="https://github.com/krwg/blip">Исходники на GitHub</a>
+          <p class="cta-note"><span id="dl-meta"></span> Установщики не подписаны: <a href="#verify">проверьте SHA256SUMS</a> · <a href="https://github.com/krwg/blip/releases/latest">последний релиз</a></p>
+        </div>
+      </div>
+
+      <div class="gridbox">
+        <div class="gridbar">
+          <output id="grid-status" aria-live="off">ID 27</output>
+          <button class="toggle" id="net-toggle" type="button" aria-pressed="false"><span class="dot"></span><span id="net-label">Интернет: ВКЛ</span></button>
+        </div>
+        <canvas id="grid" width="480" height="480" tabindex="0" role="img" aria-label="Интерактивная демонстрация: сетка 8 на 8 из ID BLIP. Выберите ID кликом или стрелками."></canvas>
+        <p class="gridfoot" id="grid-note">Кликните по клетке, чтобы выбрать ID. Участники объявляются по UDP и появляются с пингом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-t">
+      <div class="wrap">
+        <h2 id="how-t">Три шага, без экрана настройки</h2>
+        <p class="lead">Регистрироваться не нужно, хостить тоже нечего. Ваш ID — это адрес для набора в сети, в которой вы уже находитесь.</p>
+        <ol class="steps">
+          <li>
+            <h3>Выберите число</h3>
+            <p>BLIP ID — число от 1 до 64 на сетке 8×8. Это адрес, а не аккаунт; конфликты проверяются по TCP.</p>
+          </li>
+          <li>
+            <h3>Откройте на второй машине</h3>
+            <p>Та же LAN или VPN, другой ID. Участники объявляются по UDP broadcast и mDNS и появляются в списке с пингом.</p>
+          </li>
+          <li>
+            <h3>Общайтесь</h3>
+            <p>Чат, файлы, звонки 1:1 и групповые идут напрямую между машинами по TCP и WebRTC. Медиарелея нет.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="shots" aria-labelledby="shots-t" hidden>
+      <!-- Уберите атрибут hidden, когда появятся скриншоты (рекомендуется 1600x1000). -->
+      <div class="wrap">
+        <h2 id="shots-t">Как выглядит</h2>
+        <p class="lead">Два скина: CraftUI (пиксельный) и NestUI.</p>
+        <div class="shots">
+          <figure class="shot"><div class="shot-bar"><span></span><span></span><span></span> CraftUI · чат</div><img src="../assets/shots/chat-craft.png" width="1600" height="1000" loading="lazy" alt="Окно чата BLIP в скине CraftUI" /></figure>
+          <figure class="shot"><div class="shot-bar"><span></span><span></span><span></span> NestUI · звонок</div><img src="../assets/shots/call-nest.png" width="1600" height="1000" loading="lazy" alt="Окно звонка BLIP в скине NestUI" /></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="use-t">
+      <div class="wrap">
+        <h2 id="use-t">Где пригодится</h2>
+        <p class="lead">Там, где сервер избыточен или недоступен.</p>
+        <ul class="cases">
+          <li><b>Офисная или учебная сеть</b><span>Написать соседу по столу без корпоративного аккаунта и облачного тенанта.</span></li>
+          <li><b>Друзья в Hamachi, Radmin или Tailscale</b><span>VPN даёт машинам общую сеть. BLIP находит в ней участников так же, как в LAN.</span></li>
+          <li><b>Нет выхода в интернет</b><span>Обнаружение и сообщения не покидают локальную сеть, поэтому упавший аплинк роутера чат не останавливает.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="security" aria-labelledby="sec-t">
+      <div class="wrap">
+        <h2 id="sec-t">Что защищено, а что нет</h2>
+        <p class="lead">BLIP рассчитан на сети, которым вы уже частично доверяете. Вот реальная модель.</p>
+        <div class="two">
+          <div class="card yes">
+            <h3>Защищено</h3>
+            <ul>
+              <li><b>Подписанное обнаружение.</b> У каждого устройства свой ключ Ed25519, он подписывает UDP-анонсы и TCP-handshake.</li>
+              <li><b>Шифрование сессий.</b> После handshake трафик Electron↔Electron идёт через X25519 и AES-GCM.</li>
+              <li><b>Trust on first use.</b> Первый принятый ключ для ID запоминается. Смену ключа для этого ID клиент отклоняет, пока вы не подтвердите заново.</li>
+              <li><b>Нет центра.</b> Нет базы аккаунтов и сервера, поэтому нечего взламывать посередине.</li>
+            </ul>
+          </div>
+          <div class="card no">
+            <h3>Не защищено</h3>
+            <ul>
+              <li><b>ID — не идентичность.</b> Любой в подсети может занять свободное число.</li>
+              <li><b>Первый контакт.</b> Пока ключ не запомнен, возможна атака «человек посередине».</li>
+              <li><b>Враждебный хост в вашей LAN.</b> Подпись останавливает примитивную подмену известного пира, но не атакующего, который уже внутри.</li>
+              <li><b>Анонсы подписаны, но не скрыты.</b> Другие в сегменте видят, какие ID онлайн.</li>
+              <li><b>Смешанные версии.</b> Сессии между Electron Spark и Rust beta используют переходный plaintext-мост после TOFU. Подробности в заметках Spark на странице последнего релиза.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="fine">Нашли уязвимость? Сообщите через <a href="https://github.com/krwg/blip/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="verify" aria-labelledby="ver-t">
+      <div class="wrap">
+        <h2 id="ver-t">Установка неподписанных сборок</h2>
+        <p class="lead">Установщики не подписаны у Apple/Microsoft. Windows SmartScreen: <b>Подробнее</b> → <b>Выполнить в любом случае</b>. На macOS при первом запуске ПКМ → <b>Открыть</b>. В каждом релизе рядом с установщиками лежит <code>SHA256SUMS</code> (таблица ниже читается из последнего stable).</p>
+        <div class="tablewrap">
+          <table id="sums">
+            <thead><tr><th>Файл</th><th>SHA-256</th></tr></thead>
+            <tbody><tr><td colspan="2">Суммы подгружаются с GitHub. Если их нет, откройте <a href="https://github.com/krwg/blip/releases/latest">страницу релиза</a> и скачайте <code>SHA256SUMS</code>.</td></tr></tbody>
+          </table>
+        </div>
+        <pre><code># скачайте установщик и SHA256SUMS с той же страницы релиза
+sha256sum -c SHA256SUMS --ignore-missing
+Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256   # Windows
+shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
+</code></pre>
+        <p class="fine">Хэш со страницы релиза ловит битую загрузку. Он <b>не</b> доказывает, что релиз не подменили при компрометации аккаунта или репозитория. Для происхождения CI-артефактов — <a href="https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds">artifact attestations</a> (<code>actions/attest-build-provenance</code>) и <code>gh attestation verify &lt;файл&gt; --repo krwg/blip</code>, когда attestation приложена.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="ch-t">
+      <div class="wrap">
+        <h2 id="ch-t">Две линии релизов</h2>
+        <p class="lead">Для повседневной работы ставьте <a href="https://github.com/krwg/blip/releases/latest">последний stable</a> (Spark). Rust — открытая бета; версия на бейдже выше.</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Линия</th><th>Стек</th><th>Статус</th></tr></thead>
+            <tbody>
+              <tr><td><b>Stable · Spark</b></td><td>Electron</td><td>Полный набор: группы, BEACON, SteamLAN, Signal Corps. Windows 10/11, macOS 12+, Linux AppImage / deb.</td></tr>
+              <tr><td><b>Beta · Rust</b></td><td>Tauri 2 + Rust</td><td>Mesh на более лёгком рантайме. Пока без групп, BEACON и SteamLAN. <a href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue">Пререлизы</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="lim-t">
+      <div class="wrap">
+        <h2 id="lim-t">Ограничения</h2>
+        <ul class="cases">
+          <li><b>Фиксированные порты</b><span>UDP <code>42069</code> и TCP <code>42070</code>. Откройте оба в файрволе. Один экземпляр BLIP на машину, поэтому два окна на одном ПК не заработают: нужны второе устройство или VM с мостом.</span></li>
+          <li><b>Нет релея и NAT traversal</b><span>Участники должны достучаться друг до друга напрямую: один сегмент или VPN, который их объединяет.</span></li>
+          <li><b>Только десктоп</b><span>Windows, macOS 12+ и Linux. Мобильного приложения нет.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <p><a href="https://github.com/krwg/blip">GitHub</a> · <a href="https://github.com/krwg/blip/blob/main/README.ru.md">README</a> · <a href="https://github.com/krwg/blip/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/krwg/blip/releases">Релизы</a> · <a href="https://github.com/krwg/blip/issues">Issues</a></p>
+      <p>MIT · <a href="https://github.com/krwg">krwg</a></p>
+    </div>
+  </footer>
+
+  <script>
+    window.BLIP_I18N = {
+      status: "ID {id} · найдено участников: {n}",
+      scanning: "ID {id} · сканирую сеть…",
+      taken: "ID {id} занят другим участником. Выберите свободный.",
+      noteOn: "Кликните по клетке, чтобы выбрать ID. Участники объявляются по UDP и появляются с пингом.",
+      noteOff: "Интернет выключен. Ничего не изменилось: обнаружение и сообщения и не покидали LAN.",
+      netOn: "Интернет: ВКЛ",
+      netOff: "Интернет: ВЫКЛ",
+      aria: "Интерактивная демонстрация: сетка 8 на 8 из ID BLIP. Выберите ID кликом или стрелками.",
+      toLight: "Светлая тема",
+      toDark: "Тёмная тема",
+      dl_win: "Скачать для Windows · {v}",
+      dl_mac: "Скачать для macOS · {v}",
+      dl_linux: "Скачать для Linux · {v}",
+      dlGeneric: "Скачать stable · {v}",
+      dlMeta: "{size} МБ.",
+    };
+  </script>
+  <script src="../assets/grid.js" defer></script>
+  <script src="../assets/main.js" defer></script>
+</body>
+</html>

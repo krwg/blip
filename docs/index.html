@@ -1,700 +1,221 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>BLIP — P2P LAN Messenger</title>
-    <meta
-      name="description"
-      content="BLIP — serverless desktop messenger for one LAN or VPN. Stable Spark (Electron); Rust 3.x is a Tauri beta."
-    />
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BLIP — a messenger that needs a LAN, not the internet</title>
+  <meta name="description" content="BLIP is a serverless desktop messenger for one LAN or VPN. Pick an ID from 1 to 64, open it on two machines, and they find each other. Text, files, voice and video. No accounts, no servers." />
+  <link rel="canonical" href="https://krwg.github.io/blip/" />
+  <link rel="alternate" hreflang="en" href="https://krwg.github.io/blip/" />
+  <link rel="alternate" hreflang="ru" href="https://krwg.github.io/blip/ru/" />
+  <link rel="alternate" hreflang="x-default" href="https://krwg.github.io/blip/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="BLIP" />
+  <meta property="og:url" content="https://krwg.github.io/blip/" />
+  <meta property="og:title" content="BLIP — the internet is down, the LAN isn't" />
+  <meta property="og:description" content="Serverless desktop messenger for one LAN or VPN. Pick an ID from 1 to 64 and find your peers. No accounts, no servers." />
+  <meta property="og:image" content="https://krwg.github.io/blip/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0a0a'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%2300ffc8'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%2300ffc8' fill-opacity='.5'/%3E%3C/svg%3E" />
+  <script>try{var t=localStorage.getItem("blip_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
 
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://krwg.github.io/blip/" />
-    <meta property="og:title" content="BLIP — P2P LAN Messenger" />
-    <meta
-      property="og:description"
-      content="Text, files, and WebRTC calls on your LAN or VPN. No accounts. Stable: Spark. Next: Rust beta."
-    />
-    <meta property="og:image" content="https://krwg.github.io/blip/og-image.png" />
-    <meta name="twitter:card" content="summary_large_image" />
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./">BL<i>I</i>P</a>
+      <nav class="nav" aria-label="Main">
+        <a class="chip" href="#how">How it works</a>
+        <a class="chip" href="#security">Security</a>
+        <a class="chip" href="https://github.com/krwg/blip">GitHub</a>
+        <a class="chip" href="ru/" hreflang="ru" lang="ru">RU</a>
+        <button class="chip" id="theme" type="button" aria-label="Light theme">&#9728;</button>
+      </nav>
+    </div>
+  </header>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@500;700;800&display=swap"
-      rel="stylesheet"
-    />
-
-    <style>
-      :root {
-        --font-display: "Syne", system-ui, sans-serif;
-        --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-        --ease: cubic-bezier(0.22, 1, 0.36, 1);
-        --bg: #0a0a0a;
-        --fg: #f4f4f4;
-        --muted: #8a8a8a;
-        --line: #2a2a2a;
-        --invert: #f4f4f4;
-        --invert-fg: #0a0a0a;
-        --pad: clamp(20px, 4vw, 48px);
-        --max: 960px;
-      }
-
-      [data-theme="light"] {
-        --bg: #f2f2f2;
-        --fg: #111111;
-        --muted: #666666;
-        --line: #d6d6d6;
-        --invert: #111111;
-        --invert-fg: #f2f2f2;
-      }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      html {
-        scroll-behavior: smooth;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-        *, *::before, *::after {
-          animation: none !important;
-          transition: none !important;
-        }
-      }
-
-      body {
-        min-height: 100vh;
-        background: var(--bg);
-        color: var(--fg);
-        font-family: var(--font-mono);
-        font-size: 14px;
-        line-height: 1.55;
-      }
-
-      a {
-        color: inherit;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 0.22em;
-      }
-
-      a:hover { opacity: 0.72; }
-
-      .skip {
-        position: absolute;
-        left: -999px;
-        top: 0;
-      }
-
-      .skip:focus {
-        left: 12px;
-        top: 12px;
-        z-index: 100;
-        background: var(--invert);
-        color: var(--invert-fg);
-        padding: 8px 12px;
-      }
-
-      .wrap {
-        width: min(100%, var(--max));
-        margin: 0 auto;
-        padding-left: var(--pad);
-        padding-right: var(--pad);
-      }
-
-      .top {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        border-bottom: 1px solid var(--line);
-        background: color-mix(in srgb, var(--bg) 88%, transparent);
-        backdrop-filter: blur(10px);
-      }
-
-      .top-inner {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        min-height: 64px;
-        padding-top: 12px;
-        padding-bottom: 12px;
-      }
-
-      .brand {
-        font-family: var(--font-display);
-        font-weight: 800;
-        font-size: 22px;
-        letter-spacing: 0.14em;
-        text-decoration: none;
-      }
-
-      .top-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-      }
-
-      .chip {
-        border: 1px solid var(--line);
-        background: transparent;
-        color: var(--fg);
-        font: inherit;
-        padding: 7px 10px;
-        cursor: pointer;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        font-size: 11px;
-        line-height: 1;
-        min-height: 32px;
-        display: inline-flex;
-        align-items: center;
-      }
-
-      .chip[aria-pressed="true"],
-      .chip.is-on {
-        background: var(--invert);
-        color: var(--invert-fg);
-        border-color: var(--invert);
-      }
-
-      .chip-link {
-        text-decoration: none;
-      }
-
-      .hero {
-        padding-top: clamp(56px, 12vh, 120px);
-        padding-bottom: clamp(48px, 8vh, 80px);
-        display: grid;
-        gap: 20px;
-        align-content: start;
-      }
-
-      .hero-kicker {
-        font-size: 11px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--muted);
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-      }
-
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        border: 1px solid var(--line);
-        padding: 4px 8px;
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--fg);
-        text-decoration: none;
-      }
-
-      .badge img {
-        display: block;
-        height: 20px;
-      }
-
-      .hero-brand {
-        font-family: var(--font-display);
-        font-weight: 800;
-        font-size: clamp(64px, 14vw, 120px);
-        line-height: 0.9;
-        letter-spacing: -0.04em;
-      }
-
-      .hero-line {
-        max-width: 36rem;
-        font-size: clamp(15px, 2vw, 17px);
-        color: var(--muted);
-      }
-
-      .cta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-top: 4px;
-      }
-
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 44px;
-        padding: 0 16px;
-        border: 1px solid var(--fg);
-        font: inherit;
-        font-size: 12px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        text-decoration: none;
-        cursor: pointer;
-        transition: transform 0.25s var(--ease), background 0.25s var(--ease);
-      }
-
-      .btn-fill {
-        background: var(--fg);
-        color: var(--bg);
-      }
-
-      .btn-fill:hover {
-        transform: translateY(-1px);
-        opacity: 1;
-      }
-
-      .btn-ghost:hover {
-        background: color-mix(in srgb, var(--fg) 8%, transparent);
-        opacity: 1;
-      }
-
-      .section {
-        padding-top: 56px;
-        padding-bottom: 56px;
-        border-top: 1px solid var(--line);
-      }
-
-      .section h2 {
-        font-family: var(--font-display);
-        font-weight: 700;
-        font-size: clamp(28px, 4.5vw, 40px);
-        letter-spacing: -0.03em;
-        margin-bottom: 10px;
-      }
-
-      .section > .lead {
-        color: var(--muted);
-        max-width: 40rem;
-        margin-bottom: 28px;
-      }
-
-      .list {
-        list-style: none;
-        display: grid;
-        gap: 0;
-      }
-
-      .list li {
-        display: grid;
-        gap: 6px;
-        padding: 18px 0;
-        border-bottom: 1px solid var(--line);
-      }
-
-      .list li:first-child { padding-top: 0; }
-      .list li:last-child {
-        border-bottom: 0;
-        padding-bottom: 0;
-      }
-
-      .list strong {
-        color: var(--fg);
-        font-family: var(--font-display);
-        font-size: 16px;
-        font-weight: 700;
-      }
-
-      .list span { color: var(--muted); }
-
-      .split {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 16px;
-      }
-
-      @media (min-width: 800px) {
-        .split {
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-          align-items: stretch;
-        }
-      }
-
-      .stack-block {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        min-height: 100%;
-        padding: 20px;
-        border: 1px solid var(--line);
-        background: transparent;
-      }
-
-      .stack-block .tag {
-        font-size: 10px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--fg);
-      }
-
-      .stack-block h3 {
-        font-family: var(--font-display);
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-      }
-
-      .stack-block p {
-        color: var(--muted);
-        flex: 1;
-      }
-
-      .mono-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: auto;
-        padding-top: 8px;
-      }
-
-      .mono-row span {
-        border: 1px solid var(--line);
-        padding: 7px 10px;
-        font-size: 11px;
-        letter-spacing: 0.04em;
-        line-height: 1;
-      }
-
-      .clone {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        border: 1px solid var(--line);
-        margin-top: 24px;
-        max-width: 100%;
-      }
-
-      .clone code {
-        padding: 14px 16px;
-        overflow-x: auto;
-        white-space: nowrap;
-        color: var(--muted);
-        align-self: center;
-      }
-
-      .clone button {
-        border: 0;
-        border-left: 1px solid var(--line);
-        background: transparent;
-        color: var(--fg);
-        font: inherit;
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        padding: 0 16px;
-        min-width: 88px;
-        cursor: pointer;
-      }
-
-      .clone button:hover {
-        background: var(--invert);
-        color: var(--invert-fg);
-      }
-
-      footer {
-        border-top: 1px solid var(--line);
-        padding: 28px 0 40px;
-        color: var(--muted);
-      }
-
-      .footer-inner {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 24px;
-        justify-content: space-between;
-        align-items: baseline;
-      }
-
-      ::selection {
-        background: var(--fg);
-        color: var(--bg);
-      }
-    </style>
-    <base target="_blank" />
-  </head>
-  <body>
-    <a class="skip" href="#main">Skip to content</a>
-
-    <header class="top">
-      <div class="wrap top-inner">
-        <a class="brand" href="https://krwg.github.io/blip/" target="_self">BLIP</a>
-        <div class="top-actions">
-          <div role="group" aria-label="Language">
-            <button type="button" class="chip" id="lang-ru" aria-pressed="true">RU</button>
-            <button type="button" class="chip" id="lang-en" aria-pressed="false">EN</button>
-          </div>
-          <button type="button" class="chip" id="theme-toggle" aria-label="Toggle theme">Theme</button>
-          <a class="chip chip-link" href="https://github.com/krwg/blip">GitHub</a>
-          <a class="chip chip-link" href="https://github.com/krwg/blip/releases/latest" data-i18n="navReleases">Releases</a>
-        </div>
-      </div>
-    </header>
-
-    <main id="main">
-      <section class="wrap hero" aria-label="BLIP">
-        <p class="hero-kicker">
-          <span data-i18n="kicker">Stable · Spark · MIT</span>
-          <a
-            class="badge"
-            href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue"
-            title="Latest Rust beta"
-          >
-            <img
-              alt="Rust beta"
-              src="https://img.shields.io/github/v/release/krwg/blip?include_prereleases&amp;filter=*beta*&amp;label=Rust%20beta"
-            />
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="h1">
+      <div>
+        <p class="eyebrow">
+          Open source · MIT · Spark
+          <span id="ver"></span>
+          <a class="eyebrow-badge" href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue" title="Latest Rust beta">
+            <img alt="Rust beta" src="https://img.shields.io/github/v/release/krwg/blip?include_prereleases&amp;filter=*beta*&amp;label=Rust%20beta" height="20" />
           </a>
         </p>
-        <h1 class="hero-brand">BLIP</h1>
-        <p class="hero-line" data-i18n="heroLine">
-          Serverless desktop messenger for one LAN or VPN: text, files, and WebRTC calls. No accounts or infrastructure. Up to 64 peers (IDs 1–64).
-        </p>
+        <h1 id="h1">The internet is down. The LAN isn't.</h1>
+        <p class="sub">BLIP is a serverless desktop messenger for one LAN or VPN. <b>Pick a number from 1 to 64</b>, open it on two machines, and they find each other. Text, files, voice and video — no accounts, no servers.</p>
         <div class="cta">
-          <a class="btn btn-fill" href="https://github.com/krwg/blip/releases/latest" data-i18n="ctaDownload">Get stable</a>
-          <a class="btn btn-ghost" href="https://github.com/krwg/blip" data-i18n="ctaSource">Source</a>
+          <a class="btn btn-primary" id="dl" href="https://github.com/krwg/blip/releases/latest">Download stable</a>
+          <a class="btn" href="https://github.com/krwg/blip">Source on GitHub</a>
+          <p class="cta-note"><span id="dl-meta"></span> Installers are unsigned: <a href="#verify">verify SHA256SUMS</a> · <a href="https://github.com/krwg/blip/releases/latest">latest release</a></p>
         </div>
-      </section>
-
-      <section class="wrap section" aria-labelledby="now-title">
-        <h2 id="now-title" data-i18n="nowTitle">Now</h2>
-        <p class="lead" data-i18n="nowLead">
-          Desktop client for LAN / Hamachi / Radmin / Tailscale: chat, 1:1 and group calls, files, Mesh Pulse.
-        </p>
-        <ul class="list">
-          <li>
-            <strong data-i18n="f1h">P2P on your network</strong>
-            <span data-i18n="f1p">UDP + mDNS discovery, one TCP mesh session per peer, Ed25519 handshake. No sign-up.</span>
-          </li>
-          <li>
-            <strong data-i18n="f2h">Chat and calls</strong>
-            <span data-i18n="f2p">Messages, reactions, files, WebRTC voice/video, screen share. Groups, BEACON, and SteamLAN on Spark.</span>
-          </li>
-          <li>
-            <strong data-i18n="f3h">Local control</strong>
-            <span data-i18n="f3p">Favorites, block list, LAN presence, CraftUI / NestUI, full EN / RU UI. Data stays on your machines.</span>
-          </li>
-        </ul>
-      </section>
-
-      <section class="wrap section" aria-labelledby="stack-title">
-        <h2 id="stack-title" data-i18n="stackTitle">Stack</h2>
-        <p class="lead" data-i18n="stackLead">
-          Day-to-day installs are Electron Spark. Rust 3.x on Tauri is an open beta — check the badge above for the newest pre-release.
-        </p>
-        <div class="split">
-          <div class="stack-block">
-            <span class="tag" data-i18n="stackNowTag">Stable · Spark</span>
-            <h3 data-i18n="stackNowH">Electron + Vite</h3>
-            <p data-i18n="stackNowP">
-              Full feature line: CraftUI / NestUI, Windows 10/11, macOS 12+, Linux AppImage / deb.
-            </p>
-            <div class="mono-row">
-              <span>Electron</span>
-              <span>Vite</span>
-              <span>WebRTC</span>
-              <span>UDP / TCP</span>
-            </div>
-          </div>
-          <div class="stack-block">
-            <span class="tag" data-i18n="stackNextTag">Beta · Rust</span>
-            <h3 data-i18n="stackNextH">Tauri 2 + Rust + React</h3>
-            <p data-i18n="stackNextP">
-              Mesh rewrite on a thinner runtime. Early access — groups / BEACON / SteamLAN not on this path yet.
-            </p>
-            <div class="mono-row">
-              <span>Tauri 2</span>
-              <span>Rust</span>
-              <span>React</span>
-              <span>TypeScript</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="clone">
-          <code id="clone-line">git clone https://github.com/krwg/blip.git</code>
-          <button type="button" id="copy-btn" data-i18n="copy">Copy</button>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <div class="wrap footer-inner">
-        <p>
-          <span data-i18n="footCode">Code</span>
-          ·
-          <a href="https://github.com/krwg/blip">krwg/blip</a>
-          ·
-          <a href="https://github.com/krwg/blip/blob/main/README.md">README</a>
-          ·
-          <a href="https://github.com/krwg/blip/releases/latest" data-i18n="migrate">Releases</a>
-        </p>
-        <p>MIT · <a href="https://github.com/krwg">krwg</a></p>
       </div>
-    </footer>
 
-    <script>
-      (() => {
-        "use strict";
+      <div class="gridbox">
+        <div class="gridbar">
+          <output id="grid-status" aria-live="off">ID 27</output>
+          <button class="toggle" id="net-toggle" type="button" aria-pressed="false"><span class="dot"></span><span id="net-label">Internet: ON</span></button>
+        </div>
+        <canvas id="grid" width="480" height="480" tabindex="0" role="img" aria-label="Interactive demo: an 8 by 8 grid of BLIP IDs. Click a cell or use the arrow keys to choose your ID."></canvas>
+        <p class="gridfoot" id="grid-note">Click a cell to choose your ID. Peers announce over UDP and appear with their ping.</p>
+      </div>
+    </section>
 
-        const STR = {
-          ru: {
-            kicker: "Stable · Spark · MIT",
-            heroLine:
-              "Десктопный мессенджер без серверов для одной LAN или VPN: текст, файлы и звонки WebRTC. Без аккаунтов и инфраструктуры. До 64 участников (ID 1–64).",
-            ctaDownload: "Скачать stable",
-            ctaSource: "Исходники",
-            navReleases: "Релизы",
-            nowTitle: "Сейчас",
-            nowLead:
-              "Клиент для LAN / Hamachi / Radmin / Tailscale: чат, звонки 1:1 и группы, файлы, Mesh Pulse.",
-            f1h: "P2P на вашей сети",
-            f1p: "UDP + mDNS discovery, одна TCP mesh-сессия на пира, handshake Ed25519. Без регистрации.",
-            f2h: "Чат и звонки",
-            f2p: "Сообщения, реакции, файлы, WebRTC голос/видео, screen share. На Spark — группы, BEACON и SteamLAN.",
-            f3h: "Локальный контроль",
-            f3p: "Избранные, блок-лист, статус в LAN, CraftUI / NestUI, полный UI EN / RU. Данные остаются у вас.",
-            stackTitle: "Стек",
-            stackLead:
-              "Повседневные сборки — Electron Spark. Rust 3.x на Tauri — открытая бета; актуальный пререлиз на бейдже выше.",
-            stackNowTag: "Stable · Spark",
-            stackNowH: "Electron + Vite",
-            stackNowP:
-              "Полная линейка: CraftUI / NestUI, Windows 10/11, macOS 12+, Linux AppImage / deb.",
-            stackNextTag: "Beta · Rust",
-            stackNextH: "Tauri 2 + Rust + React",
-            stackNextP:
-              "Перепис mesh на более тонком runtime. Ранний доступ — групп / BEACON / SteamLAN на этом пути пока нет.",
-            copy: "Copy",
-            copied: "OK",
-            footCode: "Код",
-            migrate: "Релизы",
-          },
-          en: {
-            kicker: "Stable · Spark · MIT",
-            heroLine:
-              "Serverless desktop messenger for one LAN or VPN: text, files, and WebRTC calls. No accounts or infrastructure. Up to 64 peers (IDs 1–64).",
-            ctaDownload: "Get stable",
-            ctaSource: "Source",
-            navReleases: "Releases",
-            nowTitle: "Now",
-            nowLead:
-              "Desktop client for LAN / Hamachi / Radmin / Tailscale: chat, 1:1 and group calls, files, Mesh Pulse.",
-            f1h: "P2P on your network",
-            f1p: "UDP + mDNS discovery, one TCP mesh session per peer, Ed25519 handshake. No sign-up.",
-            f2h: "Chat and calls",
-            f2p: "Messages, reactions, files, WebRTC voice/video, screen share. Groups, BEACON, and SteamLAN on Spark.",
-            f3h: "Local control",
-            f3p: "Favorites, block list, LAN presence, CraftUI / NestUI, full EN / RU UI. Data stays on your machines.",
-            stackTitle: "Stack",
-            stackLead:
-              "Day-to-day installs are Electron Spark. Rust 3.x on Tauri is an open beta — check the badge above for the newest pre-release.",
-            stackNowTag: "Stable · Spark",
-            stackNowH: "Electron + Vite",
-            stackNowP:
-              "Full feature line: CraftUI / NestUI, Windows 10/11, macOS 12+, Linux AppImage / deb.",
-            stackNextTag: "Beta · Rust",
-            stackNextH: "Tauri 2 + Rust + React",
-            stackNextP:
-              "Mesh rewrite on a thinner runtime. Early access — groups / BEACON / SteamLAN not on this path yet.",
-            copy: "Copy",
-            copied: "OK",
-            footCode: "Code",
-            migrate: "Releases",
-          },
-        };
+    <section class="section" id="how" aria-labelledby="how-t">
+      <div class="wrap">
+        <h2 id="how-t">Three steps, no setup screen</h2>
+        <p class="lead">There is nothing to register and nothing to host. Your ID is a dial address on the network you are already on.</p>
+        <ol class="steps">
+          <li>
+            <h3>Pick a number</h3>
+            <p>Your BLIP ID is a number from 1 to 64 on the 8×8 grid. It is an address, not an account, and conflicts are checked over TCP.</p>
+          </li>
+          <li>
+            <h3>Open it on a second machine</h3>
+            <p>Same LAN or VPN, different ID. Peers announce over UDP broadcast and mDNS and show up in the list with their ping.</p>
+          </li>
+          <li>
+            <h3>Talk</h3>
+            <p>Chat, files, 1:1 and group calls go straight between the machines over TCP and WebRTC. There is no media relay.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
 
-        const LANG_KEY = "blip_pages_lang";
-        const THEME_KEY = "blip_pages_theme";
-        const CLONE = "git clone https://github.com/krwg/blip.git";
+    <section class="section" id="shots" aria-labelledby="shots-t" hidden>
+      <!-- Remove the hidden attribute once the screenshots exist (1600x1000 recommended). -->
+      <div class="wrap">
+        <h2 id="shots-t">What it looks like</h2>
+        <p class="lead">Two skins: CraftUI (pixel) and NestUI.</p>
+        <div class="shots">
+          <figure class="shot"><div class="shot-bar"><span></span><span></span><span></span> CraftUI · chat</div><img src="assets/shots/chat-craft.png" width="1600" height="1000" loading="lazy" alt="BLIP chat window in the CraftUI skin" /></figure>
+          <figure class="shot"><div class="shot-bar"><span></span><span></span><span></span> NestUI · call</div><img src="assets/shots/call-nest.png" width="1600" height="1000" loading="lazy" alt="BLIP call window in the NestUI skin" /></figure>
+        </div>
+      </div>
+    </section>
 
-        const root = document.documentElement;
-        const ruBtn = document.getElementById("lang-ru");
-        const enBtn = document.getElementById("lang-en");
-        const themeBtn = document.getElementById("theme-toggle");
-        const copyBtn = document.getElementById("copy-btn");
-        const cloneLine = document.getElementById("clone-line");
+    <section class="section" aria-labelledby="use-t">
+      <div class="wrap">
+        <h2 id="use-t">Where it fits</h2>
+        <p class="lead">Anywhere a server would be overkill, or unreachable.</p>
+        <ul class="cases">
+          <li><b>The office or classroom network</b><span>Talk to the person at the next desk without a company account or a cloud tenant.</span></li>
+          <li><b>Friends on Hamachi, Radmin or Tailscale</b><span>A VPN gives the machines a shared network. BLIP finds peers on it like on a LAN.</span></li>
+          <li><b>The uplink is down</b><span>Discovery and messages never leave the local network, so a dead router uplink does not stop the chat.</span></li>
+        </ul>
+      </div>
+    </section>
 
-        const getLang = () => {
-          try {
-            return localStorage.getItem(LANG_KEY) === "en" ? "en" : "ru";
-          } catch {
-            return "ru";
-          }
-        };
+    <section class="section" id="security" aria-labelledby="sec-t">
+      <div class="wrap">
+        <h2 id="sec-t">What is protected, and what is not</h2>
+        <p class="lead">BLIP is built for networks you already partly trust. Here is the actual model.</p>
+        <div class="two">
+          <div class="card yes">
+            <h3>Protected</h3>
+            <ul>
+              <li><b>Signed discovery.</b> Each device has an Ed25519 key that signs its UDP announces and the TCP handshake.</li>
+              <li><b>Encrypted sessions.</b> After the handshake, Electron-to-Electron traffic uses X25519 and AES-GCM.</li>
+              <li><b>Trust on first use.</b> The first key accepted for an ID is pinned. A changed key for that ID is rejected until you re-confirm.</li>
+              <li><b>Nothing central.</b> No account database and no server, so there is nothing to breach in the middle.</li>
+            </ul>
+          </div>
+          <div class="card no">
+            <h3>Not protected</h3>
+            <ul>
+              <li><b>An ID is not an identity.</b> Anyone on the subnet can claim an unused number.</li>
+              <li><b>First contact.</b> Until the key is pinned, a man in the middle can get in.</li>
+              <li><b>A hostile host on your LAN.</b> Signing stops trivial spoofing of a known peer, not an attacker who is already inside.</li>
+              <li><b>Announces are signed, not secret.</b> Others on the segment can see which IDs are online.</li>
+              <li><b>Mixed versions.</b> Sessions between Electron Spark and the Rust beta use a transitional plaintext bridge after TOFU. See the Spark release notes on the latest release.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="fine">Found a hole? Report it through <a href="https://github.com/krwg/blip/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+      </div>
+    </section>
 
-        const getTheme = () => {
-          try {
-            const v = localStorage.getItem(THEME_KEY);
-            if (v === "light" || v === "dark") return v;
-          } catch {}
-          return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-        };
+    <section class="section" id="verify" aria-labelledby="ver-t">
+      <div class="wrap">
+        <h2 id="ver-t">Installing unsigned builds</h2>
+        <p class="lead">Installers are not Apple/Microsoft code-signed. Windows SmartScreen may warn: <b>More info</b> → <b>Run anyway</b>. On macOS, right-click → <b>Open</b> on first launch. Each release ships a <code>SHA256SUMS</code> file next to the installers (table below loads from the latest stable).</p>
+        <div class="tablewrap">
+          <table id="sums">
+            <thead><tr><th>File</th><th>SHA-256</th></tr></thead>
+            <tbody><tr><td colspan="2">Checksums load from GitHub. If they do not appear, open the <a href="https://github.com/krwg/blip/releases/latest">release page</a> and download <code>SHA256SUMS</code>.</td></tr></tbody>
+          </table>
+        </div>
+        <pre><code># download the installer and SHA256SUMS from the same release page
+sha256sum -c SHA256SUMS --ignore-missing
+Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256   # Windows
+shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
+</code></pre>
+        <p class="fine">A checksum from the same release page catches a corrupt download. It does <b>not</b> prove the release was not replaced if the GitHub account or repo is compromised. For CI provenance, use <a href="https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds">artifact attestations</a> (<code>actions/attest-build-provenance</code>) and <code>gh attestation verify &lt;file&gt; --repo krwg/blip</code> when an attestation is attached.</p>
+      </div>
+    </section>
 
-        const applyTheme = (theme) => {
-          root.setAttribute("data-theme", theme);
-          try {
-            localStorage.setItem(THEME_KEY, theme);
-          } catch {}
-          themeBtn.textContent = theme === "dark" ? "B / W" : "W / B";
-          themeBtn.classList.toggle("is-on", theme === "light");
-        };
+    <section class="section" aria-labelledby="ch-t">
+      <div class="wrap">
+        <h2 id="ch-t">Two release lines</h2>
+        <p class="lead">Day-to-day: install <a href="https://github.com/krwg/blip/releases/latest">the latest stable</a> (Spark). Rust is an open beta — version on the badge above.</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Line</th><th>Stack</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><b>Stable · Spark</b></td><td>Electron</td><td>Full feature set: groups, BEACON, SteamLAN, Signal Corps. Windows 10/11, macOS 12+, Linux AppImage / deb.</td></tr>
+              <tr><td><b>Beta · Rust</b></td><td>Tauri 2 + Rust</td><td>Mesh rewrite on a lighter runtime. No groups, BEACON or SteamLAN yet. <a href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue">Pre-releases</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-        const applyLang = (lang) => {
-          const pack = STR[lang];
-          root.lang = lang;
-          try {
-            localStorage.setItem(LANG_KEY, lang);
-          } catch {}
-          document.querySelectorAll("[data-i18n]").forEach((el) => {
-            const k = el.getAttribute("data-i18n");
-            if (pack[k] != null) el.textContent = pack[k];
-          });
-          ruBtn.setAttribute("aria-pressed", lang === "ru" ? "true" : "false");
-          enBtn.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
-          ruBtn.classList.toggle("is-on", lang === "ru");
-          enBtn.classList.toggle("is-on", lang === "en");
-          if (copyBtn && !copyBtn.dataset.flash) copyBtn.textContent = pack.copy;
-        };
+    <section class="section" aria-labelledby="lim-t">
+      <div class="wrap">
+        <h2 id="lim-t">Limits</h2>
+        <ul class="cases">
+          <li><b>Fixed ports</b><span>UDP <code>42069</code> and TCP <code>42070</code>. Allow both in the firewall. One BLIP instance per machine, so two windows on one PC will not work; use a second device or a bridged VM.</span></li>
+          <li><b>No relay, no NAT traversal</b><span>Peers must reach each other directly: the same segment, or a VPN that joins them.</span></li>
+          <li><b>Desktop only</b><span>Windows, macOS 12+ and Linux. There is no mobile app.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
 
-        ruBtn.addEventListener("click", () => applyLang("ru"));
-        enBtn.addEventListener("click", () => applyLang("en"));
-        themeBtn.addEventListener("click", () => {
-          applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
-        });
+  <footer>
+    <div class="wrap foot">
+      <p><a href="https://github.com/krwg/blip">GitHub</a> · <a href="https://github.com/krwg/blip/blob/main/README.md">README</a> · <a href="https://github.com/krwg/blip/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/krwg/blip/releases">Releases</a> · <a href="https://github.com/krwg/blip/issues">Issues</a></p>
+      <p>MIT · <a href="https://github.com/krwg">krwg</a></p>
+    </div>
+  </footer>
 
-        copyBtn.addEventListener("click", async () => {
-          const lang = getLang();
-          let ok = false;
-          try {
-            await navigator.clipboard.writeText(CLONE);
-            ok = true;
-          } catch {
-            ok = false;
-          }
-          if (ok) {
-            copyBtn.dataset.flash = "1";
-            copyBtn.textContent = STR[lang].copied;
-            setTimeout(() => {
-              delete copyBtn.dataset.flash;
-              copyBtn.textContent = STR[getLang()].copy;
-            }, 1400);
-          }
-        });
-
-        if (cloneLine) cloneLine.textContent = CLONE;
-        applyTheme(getTheme());
-        applyLang(getLang());
-      })();
-    </script>
-  </body>
+  <script>
+    window.BLIP_I18N = {
+      status: "ID {id} · {n} peers found",
+      scanning: "ID {id} · scanning the network…",
+      taken: "ID {id} is taken by another peer. Pick a free one.",
+      noteOn: "Click a cell to choose your ID. Peers announce over UDP and appear with their ping.",
+      noteOff: "Internet is off. Nothing changed: discovery and messages never left the LAN.",
+      netOn: "Internet: ON",
+      netOff: "Internet: OFF",
+      aria: "Interactive demo: an 8 by 8 grid of BLIP IDs. Click a cell or use the arrow keys to choose your ID.",
+      toLight: "Light theme",
+      toDark: "Dark theme",
+      dl_win: "Download for Windows · {v}",
+      dl_mac: "Download for macOS · {v}",
+      dl_linux: "Download for Linux · {v}",
+      dlGeneric: "Download stable · {v}",
+      dlMeta: "{size} MB.",
+    };
+  </script>
+  <script src="assets/grid.js" defer></script>
+  <script src="assets/main.js" defer></script>
+</body>
 </html>

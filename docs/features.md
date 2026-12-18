@@ -1,4 +1,4 @@
-# Features — BLIP 2.5.0 Spark
+# Features — BLIP Spark (stable)
 
 Catalog for the stable Electron line. History and removals live in [CHANGELOG.md](../CHANGELOG.md).
 
@@ -28,4 +28,4 @@ Catalog for the stable Electron line. History and removals live in [CHANGELOG.md
 | BEACON / SteamLAN | Present on the Spark Electron line |
 | Platforms | Windows 10/11, macOS 12+, Linux AppImage / deb |
 
-Former MESH+ limits (sounds, themes, profile GIF, Board/Canvas, clipboard size, themed export) are unlocked on 2.5.0 with no license key.
+Former MESH+ limits (sounds, themes, profile GIF, Board/Canvas, clipboard size, themed export) are unlocked on Spark with no license key.

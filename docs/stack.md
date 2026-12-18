@@ -1,6 +1,6 @@
 # Stack comparison
 
-| Layer | Stable Spark (2.5.0) | Rust beta (3.x) |
+| Layer | Stable Spark (Electron) | Rust beta (Tauri) |
 |-------|----------------------|-----------------|
 | Shell | Electron | Tauri 2 |
 | Network host | Node (main) | Rust (UDP / TCP / mDNS) |
