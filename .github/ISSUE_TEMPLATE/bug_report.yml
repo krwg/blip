@@ -1,0 +1,84 @@
+name: Bug report
+description: Something is broken or behaves incorrectly
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Search [existing issues](https://github.com/krwg/blip/issues?q=is%3Aissue) first.
+  - type: dropdown
+    id: line
+    attributes:
+      label: Release line
+      options:
+        - Stable / Spark (Electron)
+        - Rust beta (Tauri)
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: BLIP version
+      description: From About, the release tag, or `app-metadata.json`.
+      placeholder: e.g. 2.5.0 or 3.0.0-beta.2
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: Windows 11 / macOS 14 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install type
+      options:
+        - NSIS Setup (.exe)
+        - Portable (.exe)
+        - macOS .dmg
+        - Linux AppImage
+        - Linux .deb
+        - Built from source
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Main-process logs or DevTools console. Redact personal info.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for duplicates
+          required: true
+        - label: Both peers are on the same LAN or VPN (if networking-related)
+          required: false

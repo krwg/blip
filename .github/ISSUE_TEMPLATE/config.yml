@@ -1,5 +1,11 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: General question
+  - name: Report a bug
+    url: https://github.com/krwg/blip/issues/new?template=bug_report.yml
+    about: Something is broken or behaves incorrectly.
+  - name: Report an error / crash
+    url: https://github.com/krwg/blip/issues/new?template=error_report.yml
+    about: Crash, freeze, blank window, or fatal error.
+  - name: Ask a question
     url: https://github.com/krwg/blip/discussions
-    about: Ask the community (discussions) if you are unsure whether this is a bug.
+    about: Not sure if it is a bug — start a discussion first.

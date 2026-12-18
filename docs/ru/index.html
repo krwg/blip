@@ -43,6 +43,7 @@
         <a class="chip" href="#security">Безопасность</a>
         <a class="chip" href="#faq">FAQ</a>
         <a class="chip" href="#download">Скачать</a>
+        <a class="chip" href="https://github.com/krwg/blip/issues/new/choose">Сообщить о баге</a>
         <a class="chip" href="https://github.com/krwg/blip">GitHub</a>
         <a class="chip" href="../" hreflang="en" lang="en">EN</a>
         <button class="chip" id="theme" type="button" aria-label="Светлая тема">&#9728;</button>
@@ -222,7 +223,7 @@ shasum -a 256 BLIP-*-mac-*.dmg
 
   <footer>
     <div class="wrap foot">
-      <p><a href="https://github.com/krwg/blip">GitHub</a> · <a href="https://github.com/krwg/blip/blob/main/README.ru.md">README</a> · <a href="https://github.com/krwg/blip/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/krwg/blip/releases">Релизы</a> · <a href="https://github.com/krwg/blip/issues">Issues</a></p>
+      <p><a href="https://github.com/krwg/blip">GitHub</a> · <a href="https://github.com/krwg/blip/blob/main/README.ru.md">README</a> · <a href="https://github.com/krwg/blip/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/krwg/blip/releases">Релизы</a> · <a href="https://github.com/krwg/blip/issues/new/choose">Сообщить о баге</a></p>
       <p>MIT · <a href="https://github.com/krwg">krwg</a></p>
     </div>
   </footer>
@@ -234,22 +235,29 @@ shasum -a 256 BLIP-*-mac-*.dmg
         <button class="chip" id="dl-close" type="button" aria-label="Закрыть">✕</button>
       </div>
       <p class="dl-tag mono" id="dl-tag"></p>
-      <fieldset class="dl-field">
-        <legend>Канал</legend>
-        <label class="dl-choice"><input type="radio" name="dl-channel" id="dl-channel-stable" value="stable" checked /> Stable</label>
-        <label class="dl-choice"><input type="radio" name="dl-channel" id="dl-channel-beta" value="beta" /> Участвовать в бета-тесте</label>
-      </fieldset>
-      <fieldset class="dl-field" id="dl-os">
-        <legend>ОС</legend>
-        <label class="dl-choice"><input type="radio" name="dl-os" value="win" /> Windows</label>
-        <label class="dl-choice"><input type="radio" name="dl-os" value="mac" /> macOS</label>
-        <label class="dl-choice"><input type="radio" name="dl-os" value="linux" /> Linux</label>
-      </fieldset>
+      <div class="dl-os-grid" id="dl-os" role="group" aria-label="Операционная система">
+        <button class="os-tile" type="button" data-os="win" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.2 4.5v7.1H3V5.5zm0 13 7.2 1V12.9H3v5.6zM11.1 4.35 21 3v8.6h-9.9V4.35zM11.1 20.7 21 21.9V12.9h-9.9v7.8z"/></svg>
+          <span class="name">Windows</span>
+          <span class="ver">10 / 11</span>
+        </button>
+        <button class="os-tile" type="button" data-os="mac" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+          <span class="name">macOS</span>
+          <span class="ver">12+</span>
+        </button>
+        <button class="os-tile" type="button" data-os="linux" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.62 8.35c-.42.28-1.75 1.04-1.95 1.19c-.39.31-.75.29-1.14-.01c-.2-.16-1.53-.92-1.95-1.19c-.48-.31-.45-.7.08-.92c1.64-.69 3.28-.64 4.91.03c.49.21.51.6.05.9m7.22 7.28c-.93-2.09-2.2-3.99-3.84-5.66a4.3 4.3 0 0 1-1.06-1.88c-.1-.33-.17-.67-.24-1.01c-.2-.88-.29-1.78-.7-2.61c-.73-1.58-2-2.4-3.84-2.47c-1.81.05-3.16.81-3.95 2.4c-.21.43-.36.88-.46 1.34c-.17.76-.32 1.55-.5 2.32c-.15.65-.45 1.21-.96 1.71c-1.61 1.57-2.9 3.37-3.88 5.35c-.14.29-.28.58-.37.88c-.19.66.29 1.12.99.96c.44-.09.88-.18 1.3-.31c.41-.15.57-.05.67.35c.65 2.15 2.07 3.66 4.24 4.5c4.12 1.56 8.93-.66 9.97-4.58c.07-.27.17-.37.47-.27c.46.14.93.24 1.4.35c.49.09.85-.16.92-.64c.03-.26-.06-.49-.16-.73"/></svg>
+          <span class="name">Linux</span>
+          <span class="ver">AppImage / deb</span>
+        </button>
+      </div>
       <fieldset class="dl-field">
         <legend>Сборка</legend>
         <select id="dl-asset" class="dl-select"></select>
         <p class="dl-empty" id="dl-asset-empty" hidden>В выбранном релизе нет установщика для этой ОС.</p>
       </fieldset>
+      <label class="dl-beta"><input class="dl-check" type="checkbox" id="dl-beta" /> Участвовать в бета-тесте</label>
       <button class="btn btn-primary dl-go" id="dl-go" type="button">Скачать файл</button>
     </div>
   </dialog>

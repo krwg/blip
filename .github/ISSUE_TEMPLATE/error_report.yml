@@ -1,0 +1,73 @@
+name: Error / crash
+description: App crash, freeze, blank window, or a hard error dialog
+title: "[ERROR] "
+labels: ["bug", "crash"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for crashes, freezes, and fatal errors. For wrong-but-running behavior, use **Bug report**.
+  - type: dropdown
+    id: line
+    attributes:
+      label: Release line
+      options:
+        - Stable / Spark (Electron)
+        - Rust beta (Tauri)
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: BLIP version
+      placeholder: e.g. 2.5.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: Windows 11 / macOS 14 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: When it happens
+      options:
+        - On launch
+        - On dial / connect
+        - During chat or file transfer
+        - During a call / screen share
+        - On quit
+        - Random / unclear
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you saw
+      description: Blank window, dialog text, freeze, process exit, etc.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce (if known)
+      placeholder: |
+        1.
+        2.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Stack trace / logs
+      description: Paste crash output, main logs, or DevTools errors. Redact personal info.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for duplicates
+          required: true

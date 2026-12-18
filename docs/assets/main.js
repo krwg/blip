@@ -32,7 +32,6 @@
   const detectOS = () => {
     const uaData = navigator.userAgentData && navigator.userAgentData.platform;
     const s = `${uaData || ""} ${navigator.platform || ""} ${navigator.userAgent || ""}`;
-    if (/android|iphone|ipad|ipod/i.test(s)) return "win";
     if (/win/i.test(s)) return "win";
     if (/mac/i.test(s)) return "mac";
     if (/linux|x11|cros/i.test(s)) return "linux";
@@ -51,8 +50,20 @@
     !/\.(blockmap|ya?ml|json|txt|md|sig|asc)$/i.test(name) &&
     /\.(exe|dmg|pkg|AppImage|deb|rpm|msi|zip)$/i.test(name);
 
+  const rankAsset = (name) => {
+    if (/setup/i.test(name) && /\.exe$/i.test(name)) return 0;
+    if (/\.exe$/i.test(name) && !/portable/i.test(name)) return 1;
+    if (/\.dmg$/i.test(name)) return 0;
+    if (/\.AppImage$/i.test(name)) return 0;
+    if (/\.deb$/i.test(name)) return 1;
+    if (/portable/i.test(name)) return 2;
+    return 3;
+  };
+
   const assetsForOs = (assets, os) =>
-    (assets || []).filter((a) => isInstaller(a.name) && osOf(a.name) === os);
+    (assets || [])
+      .filter((a) => isInstaller(a.name) && osOf(a.name) === os)
+      .sort((a, b) => rankAsset(a.name) - rankAsset(b.name) || a.name.localeCompare(b.name));
 
   const parseSums = (text) => {
     const out = [];
@@ -125,10 +136,7 @@
     } catch (_) {}
 
     const headers = { Accept: "application/vnd.github+json" };
-    const [latestRes, listRes] = await Promise.all([
-      fetch(API_LATEST, { headers }),
-      fetch(API_LIST, { headers }),
-    ]);
+    const [latestRes, listRes] = await Promise.all([fetch(API_LATEST, { headers }), fetch(API_LIST, { headers })]);
     if (!latestRes.ok) throw new Error("HTTP " + latestRes.status);
     const latest = mapRelease(await latestRes.json());
     let beta = null;
@@ -163,8 +171,7 @@
   const ver = document.getElementById("ver");
   const sums = document.getElementById("sums");
   const modal = document.getElementById("dl-modal");
-  const channelStable = document.getElementById("dl-channel-stable");
-  const channelBeta = document.getElementById("dl-channel-beta");
+  const betaCheck = document.getElementById("dl-beta");
   const osGroup = document.getElementById("dl-os");
   const assetSelect = document.getElementById("dl-asset");
   const assetEmpty = document.getElementById("dl-asset-empty");
@@ -177,9 +184,17 @@
 
   const currentRelease = () => {
     if (!catalog) return null;
-    const betaOn = channelBeta && channelBeta.checked;
-    if (betaOn && catalog.beta) return catalog.beta;
+    if (betaCheck && betaCheck.checked && catalog.beta) return catalog.beta;
     return catalog.stable;
+  };
+
+  const paintOs = () => {
+    if (!osGroup) return;
+    for (const tile of osGroup.querySelectorAll(".os-tile")) {
+      const on = tile.getAttribute("data-os") === selectedOs;
+      tile.classList.toggle("is-active", on);
+      tile.setAttribute("aria-pressed", on ? "true" : "false");
+    }
   };
 
   const refreshAssets = () => {
@@ -212,15 +227,10 @@
       return;
     }
     selectedOs = detectOS();
-    if (osGroup) {
-      for (const input of osGroup.querySelectorAll('input[name="dl-os"]')) {
-        input.checked = input.value === selectedOs;
-      }
-    }
-    if (channelStable) channelStable.checked = true;
-    if (channelBeta) {
-      channelBeta.disabled = !(catalog && catalog.beta);
-      if (channelBeta.disabled && channelStable) channelStable.checked = true;
+    paintOs();
+    if (betaCheck) {
+      betaCheck.checked = false;
+      betaCheck.disabled = !(catalog && catalog.beta);
     }
     refreshAssets();
     if (typeof modal.showModal === "function") modal.showModal();
@@ -254,15 +264,14 @@
   }
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
   if (goBtn) goBtn.addEventListener("click", startDownload);
-  if (channelStable) channelStable.addEventListener("change", refreshAssets);
-  if (channelBeta) channelBeta.addEventListener("change", refreshAssets);
+  if (betaCheck) betaCheck.addEventListener("change", refreshAssets);
   if (osGroup) {
-    osGroup.addEventListener("change", (e) => {
-      const t = e.target;
-      if (t && t.name === "dl-os") {
-        selectedOs = t.value;
-        refreshAssets();
-      }
+    osGroup.addEventListener("click", (e) => {
+      const tile = e.target.closest(".os-tile");
+      if (!tile || !osGroup.contains(tile)) return;
+      selectedOs = tile.getAttribute("data-os");
+      paintOs();
+      refreshAssets();
     });
   }
   if (modal) {
@@ -277,7 +286,7 @@
       const v = String((data.stable && data.stable.tag) || "").replace(/^v/i, "");
       if (ver && v) ver.textContent = "v" + v;
       if (btn) btn.textContent = T.dlOpen || "Download";
-      if (channelBeta) channelBeta.disabled = !data.beta;
+      if (betaCheck) betaCheck.disabled = !data.beta;
       paintSums(await loadSums(data.stable));
     })
     .catch(() => {
