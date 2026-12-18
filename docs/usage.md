@@ -1,4 +1,4 @@
-# Usage — BLIP 2.5.0 Spark
+# Usage — BLIP [2.5.0] Spark
 
 1. Launch BLIP on each machine on the same LAN or VPN.
 2. Pick a free number on the 8×8 grid (IDs 1–64).
