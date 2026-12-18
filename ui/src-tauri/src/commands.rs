@@ -63,7 +63,7 @@ pub async fn get_app_metadata() -> Result<Value, String> {
     Ok(json!({
         "displayName": "BLIP",
         "codename": "Rust",
-        "version": "3.0.0-beta.1",
+        "version": "3.0.0-beta.2",
         "githubUrl": "https://github.com/krwg/blip"
     }))
 }

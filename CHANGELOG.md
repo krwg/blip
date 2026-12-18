@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release **version numbers** track [`app-metadata.json`](app-metadata.json) (synced into `package.json` on build).
 
+## [3.0.0-beta.2] — Rust — 2026-12-18
+
+**Pre-release (beta).** Codename **Rust**. Metadata + mesh interop only — no GitHub release tag in this pass.
+
+### Changed
+
+- **Electron Spark interop** — accept handshake field aliases (`meshPubkey` / `sig` + Morse v1 verify); dual-field outbound (`meshPublicKey`/`meshSignature` and aliases); plaintext JSON lines after TOFU (no AES-GCM envelopes yet).
+- Works with **Electron 2.5.0 Spark** for discovery, DMs, and 1:1 call signalling.
+
 ## [3.0.0-beta.1] — Rust — 2026-12-17
 
 **Pre-release (beta).** Codename **Rust**. Desktop shell is **Tauri 2 + Rust mesh** (Electron host removed from the shipping path).

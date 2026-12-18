@@ -1,5 +1,8 @@
 use crate::config::{save_config, BlipConfig};
-use crate::identity::{sign_handshake, tofu_accepts, verify_handshake};
+use crate::identity::{
+    pick_mesh_pubkey, pick_mesh_signature, sign_handshake, tofu_accepts,
+    verify_handshake_flexible,
+};
 use crate::net::framing::{encode_json_line, LineCodec};
 use crate::peer::PeerRuntime;
 use futures::{SinkExt, StreamExt};
@@ -296,13 +299,17 @@ impl TcpMesh {
 
         let cfg = self.cfg.read().await.clone();
         let hs_sig = sign_handshake(&cfg);
+        let pk = cfg.mesh_public_key.clone().unwrap_or_default();
+        // Dual naming so Electron Spark (meshPubkey/sig) and Rust both parse.
         let hello = serde_json::json!({
             "type": "mesh-handshake",
             "from": cfg.blip_id,
             "displayName": cfg.display_name,
             "meshProto": 3,
-            "meshPublicKey": cfg.mesh_public_key,
+            "meshPublicKey": pk,
             "meshSignature": hs_sig,
+            "meshPubkey": pk,
+            "sig": hs_sig,
         });
         if let Ok(line) = encode_json_line(&hello) {
             if sink.send(line).await.is_err() {
@@ -337,17 +344,18 @@ impl TcpMesh {
                         tracing::info!("dropping blocked peer {id} from {addr}");
                         break;
                     }
-                    let pk = v.get("meshPublicKey").and_then(|x| x.as_str()).unwrap_or("");
-                    let sig = v.get("meshSignature").and_then(|x| x.as_str()).unwrap_or("");
+                    let pk = pick_mesh_pubkey(&v);
+                    let sig = pick_mesh_signature(&v);
                     // Require signed handshake when a public key is advertised.
+                    // Accepts Rust hex (blip-hs-v3) or Electron Morse aliases (plaintext bridge).
                     if !pk.is_empty() {
-                        if sig.is_empty() || !verify_handshake(id, pk, sig) {
+                        if sig.is_empty() || !verify_handshake_flexible(id, &v) {
                             tracing::warn!(
                                 "rejecting {ty} from {id}@{addr}: bad mesh signature"
                             );
                             break;
                         }
-                        if !tofu_accepts(&cfg, id, pk) {
+                        if !tofu_accepts(&cfg, id, &pk) {
                             tracing::warn!(
                                 "rejecting {ty} from {id}@{addr}: TOFU key mismatch"
                             );
@@ -356,19 +364,22 @@ impl TcpMesh {
                     }
                     peer_id = Some(id);
                     self.register_session(id, tx.clone()).await;
-                    if !pk.is_empty() && !self.remember_peer_key(id, Some(pk)).await {
+                    if !pk.is_empty() && !self.remember_peer_key(id, Some(&pk)).await {
                         tracing::warn!("TOFU race mismatch for peer {id}; dropping");
                         break;
                     }
                     if ty == "mesh-handshake" {
                         let ack_sig = sign_handshake(&cfg);
+                        let ack_pk = cfg.mesh_public_key.clone().unwrap_or_default();
                         let ack = serde_json::json!({
                             "type": "mesh-handshake-ack",
                             "from": cfg.blip_id,
                             "displayName": cfg.display_name,
                             "meshProto": 3,
-                            "meshPublicKey": cfg.mesh_public_key,
+                            "meshPublicKey": ack_pk,
                             "meshSignature": ack_sig,
+                            "meshPubkey": ack_pk,
+                            "sig": ack_sig,
                         });
                         if let Ok(line) = encode_json_line(&ack) {
                             let _ = tx.send(line);
