@@ -1,0 +1,93 @@
+# Build Windows NSIS + portable (x64 + ia32) and upload to an existing GitHub Release tag.
+name: Release Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to build/publish (e.g. v2.5.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows x64 + ia32
+        env:
+          USE_HARD_LINKS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          node scripts/sync-giphy-key.mjs
+          node scripts/sync-mesh-public-key.mjs
+          node scripts/sync-build-info.mjs
+          npm run build:icons
+          npx electron-builder --win nsis portable --x64 --ia32 --publish never \
+            --config.nsis.artifactName='${productName}-Setup-${version}-${arch}.${ext}' \
+            --config.portable.artifactName='${productName}-${version}-Portable-${arch}.${ext}'
+
+      - name: Upload Windows assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(dist-electron/BLIP-Setup-*-x64.exe dist-electron/BLIP-Setup-*-ia32.exe \
+                  dist-electron/BLIP-*-Portable-x64.exe dist-electron/BLIP-*-Portable-ia32.exe \
+                  dist-electron/BLIP-Setup-*-x64.exe.blockmap dist-electron/BLIP-Setup-*-ia32.exe.blockmap)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "No Windows artifacts in dist-electron" >&2
+            ls -la dist-electron || true
+            exit 1
+          fi
+          if [ -f dist-electron/latest.yml ]; then
+            assets+=(dist-electron/latest.yml)
+          fi
+          gh release upload "$TAG" "${assets[@]}" --clobber
+
+          while IFS= read -r name; do
+            case "$name" in
+              BLIP-Setup-*-x64.exe|BLIP-Setup-*-ia32.exe|*-Portable-x64.exe|*-Portable-ia32.exe|*-x64.exe.blockmap|*-ia32.exe.blockmap) ;;
+              BLIP-Setup-*.exe|BLIP-*-Portable.exe|BLIP-Setup-*.exe.blockmap)
+                gh release delete-asset "$TAG" "$name" --yes || true
+                ;;
+            esac
+          done < <(gh release view "$TAG" --json assets --jq '.assets[].name')
+
+          tmp=$(mktemp)
+          : > SHA256SUMS
+          if gh release download "$TAG" -p SHA256SUMS -O "$tmp" 2>/dev/null; then
+            while IFS= read -r line || [ -n "$line" ]; do
+              name=${line##* }
+              case "$name" in
+                BLIP-Setup-*.exe|BLIP-*-Portable*.exe) ;;
+                *) printf '%s\n' "$line" >> SHA256SUMS ;;
+              esac
+            done < "$tmp"
+          fi
+          for f in dist-electron/BLIP-Setup-*-x64.exe dist-electron/BLIP-Setup-*-ia32.exe \
+                   dist-electron/BLIP-*-Portable-x64.exe dist-electron/BLIP-*-Portable-ia32.exe; do
+            [ -f "$f" ] || continue
+            node -e "const fs=require('fs'),c=require('crypto'),p=require('path');const f=process.argv[1];console.log(c.createHash('sha256').update(fs.readFileSync(f)).digest('hex')+'  '+p.basename(f));" "$f" >> SHA256SUMS
+          done
+          gh release delete-asset "$TAG" SHA256SUMS --yes || true
+          gh release upload "$TAG" SHA256SUMS
