@@ -4,7 +4,7 @@
  */
 
 import { t } from './i18n.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { buildPeerProfilePage } from './peer-profile.js';
 import {
   getPeerProfileGifDisplayUrl,

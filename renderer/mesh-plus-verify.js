@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { readTierFlag, readActiveEntitlement } from '../shared/mesh-plus-gates.js';
 
 export async function syncPremiumTierWithHost(state) {

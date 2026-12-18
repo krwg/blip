@@ -84,7 +84,7 @@ import {
 } from './clipboard-sync.js';
 import { formatPeerDisplayName } from './peer-labels.js';
 import { openMeshLabelDialog } from './mesh-label-dialog.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { formatBlipErrorToast } from './blip-error-hints.js';
 import { swapMainView, swapPanelContent, isUiMotionEnabled } from './ui-motion.js';
 import { createContextMenus } from './context-menus.js';
@@ -92,7 +92,7 @@ import { createUpdateChecker } from './update-checker.js';
 import { initBeaconMesh, refreshBeaconMesh } from './beacon-mesh.js';
 import { initIdleAway } from './idle-away.js';
 import { renderBeaconView } from './beacon-ui.js';
-import { setDefaultToastDurationMs } from './toast-config.js';
+import { setDefaultToastDurationMs } from '../shared/toast-config.js';
 import {
   clearRendererLocalStorage,
   resetRendererMemoryStores,

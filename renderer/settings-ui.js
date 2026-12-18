@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 export function buildThemedSelect(className = 'blip-select settings-dropdown') {
   const sel = document.createElement('select');

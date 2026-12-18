@@ -1,4 +1,3 @@
-
 let defaultToastMs = 9000;
 
 export function setDefaultToastDurationMs(ms) {

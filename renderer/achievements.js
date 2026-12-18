@@ -2,7 +2,7 @@ import { t } from './i18n.js';
 import { getSessionStats, sessionOnlineHours } from './session-stats.js';
 import { isAchievementUnlocked } from './achievements-store.js';
 import { premiumTierEnabled } from './mesh-plus.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 /** Empty square icon field — art comes later. */
 export function appendAchievementIcon(parent, def, { unlocked = false } = {}) {

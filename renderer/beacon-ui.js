@@ -20,7 +20,7 @@ import {
 } from './beacon-mesh.js';
 import { formatFileSize } from './file-transfer.js';
 import { formatTransferSpeed } from './file-transfer-speed.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { createPixelHintIcon } from './settings-ui.js';
 import { copyTextToClipboard } from './settings-ui.js';
 import { getBandwidthRates, subscribeBandwidth } from './bandwidth-monitor.js';

@@ -1,7 +1,7 @@
 
 import { t } from './i18n.js';
 import { sounds } from './audio.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { getGroup, amHost } from './groups.js';
 import {
   applyVoiceChRosterFromTcp,

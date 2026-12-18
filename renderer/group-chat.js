@@ -29,7 +29,7 @@ import { openAlertDialog } from './confirm-dialog.js';
 import { attachTypingSound } from './typing-sound.js';
 import { getGroupPinnedMessageId, setGroupPinnedMessageId } from './chat-pins.js';
 import { openForwardPeerPicker } from './chat-forward-picker.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 function formatChatTime(ts) {
   try {

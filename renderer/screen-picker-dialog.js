@@ -1,7 +1,7 @@
 import { t } from './i18n.js';
 import { BlipErrorCode } from '../shared/blip-errors.js';
 import { formatBlipErrorToast } from './blip-error-hints.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { DISPLAY_MEDIA_SOURCE_ID } from './display-capture.js';
 
 export async function openScreenPickerDialog() {

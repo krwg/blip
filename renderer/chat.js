@@ -17,7 +17,7 @@ import {
   formatReplyFromLabel,
 } from './chat-message-content.js';
 import { openForwardPeerPicker } from './chat-forward-picker.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { normalizeFileLimitGb } from './file-transfer-limits.js';
 
 function formatFileLimitLabelForChat(config) {

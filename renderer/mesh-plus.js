@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { applyPeerMeshPlusBadgeTrust } from './trust-ui.js';
 import {
   MESH_PLUS_FEATURES,

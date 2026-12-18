@@ -10,13 +10,18 @@ declare module "*renderer/main.js" {
   export function bootCraftUI(): Promise<void>;
 }
 
-declare module "*renderer/toasts.js" {
+declare module "*shared/toasts.js" {
   export function showAppToast(opts: {
     title: string;
     body?: string;
     variant?: string;
     durationMs?: number;
   }): unknown;
+}
+
+declare module "*shared/toast-config.js" {
+  export function setDefaultToastDurationMs(ms: number): void;
+  export function resolveToastDurationMs(overrideMs?: number): number;
 }
 
 declare module "*renderer/avatar.js" {
@@ -33,23 +38,8 @@ declare module "*renderer/avatar-crop-dialog.js" {
   export function openAvatarCropDialog(file: File): Promise<string | null>;
 }
 
-declare module "*renderer/profile-gif-picker.js" {
-  export function openProfileGifPicker(opts: { onSelected?: () => void }): void;
-}
-
 declare module "*renderer/idle-away.js" {
   export function notePresenceManualChange(status: string): void;
-}
-
-declare module "*renderer/mesh-plus.js" {
-  export function premiumTierEnabled(config: unknown): boolean;
-  export function showPremiumLockedToast(): void;
-}
-
-declare module "*shared/mesh-plus-gates.js" {
-  export const MESH_PLUS_FEATURES: { profile_gif: string };
-  export function readEntitlementMarker(config: unknown): unknown;
-  export function gateAllowsCapability(config: unknown, feature: string): boolean;
 }
 
 declare module "*renderer/audio.js" {
@@ -62,10 +52,6 @@ declare module "*renderer/audio.js" {
     melodyPack?: string;
   }): void;
   export const sounds: { preview: (name: string) => Promise<boolean> };
-}
-
-declare module "*renderer/toast-config.js" {
-  export function setDefaultToastDurationMs(ms: number): void;
 }
 
 declare module "*renderer/appearance.js" {

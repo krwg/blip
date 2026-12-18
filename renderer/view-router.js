@@ -4,7 +4,7 @@
  */
 
 import { t, applyI18n } from './i18n.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 /**
  * @param {object} deps

@@ -7,7 +7,7 @@ import { isBlocked, blockPeer, unblockPeer } from './peer-trust.js';
 import { formatPeerDisplayName } from './peer-labels.js';
 import { openGroupCreateDialog } from './group-create-dialog.js';
 import { openConfirmDialog } from './confirm-dialog.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 export function createContextMenus(deps) {
   const {

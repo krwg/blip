@@ -43,7 +43,7 @@ export function PrivacyPanel({ ctx }: { ctx: CraftPanelCtx }) {
     await patch({ blockedPeerIds: nextIds });
     setDraft("");
     try {
-      const { showAppToast } = await import("../../../../renderer/toasts.js");
+      const { showAppToast } = await import("../../../../shared/toasts.js");
       showAppToast({
         title: `Blocked #${id}`,
         body: "Preemptive block — works even if that peer was never seen.",

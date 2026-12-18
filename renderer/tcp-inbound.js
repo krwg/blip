@@ -18,7 +18,7 @@ import {
 } from './file-transfer-hub.js';
 import { handleBeaconTcp } from './beacon-mesh.js';
 import { handleClipboardPush, formatClipboardToast } from './clipboard-sync.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { logPeerEvent } from './network-log.js';
 import {
   setPeerAvatarDataUrl,

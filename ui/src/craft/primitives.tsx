@@ -56,7 +56,7 @@ export function PixelHint({ text }: { text: string }) {
       aria-label={text}
       title={text}
       onClick={() => {
-        void import("../../../renderer/toasts.js").then(({ showAppToast }) => {
+        void import("../../../shared/toasts.js").then(({ showAppToast }) => {
           showAppToast({ title: text, durationMs: 6500 });
         });
       }}

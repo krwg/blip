@@ -24,7 +24,7 @@ import {
   requestGroupAvatarsFromMembers,
 } from './group-avatar.js';
 import { openAvatarCropDialog } from './avatar-crop-dialog.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 function iconBtn(className, glyph, ariaKey) {
   const btn = document.createElement('button');

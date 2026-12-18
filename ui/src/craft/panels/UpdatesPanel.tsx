@@ -18,7 +18,7 @@ export function UpdatesPanel() {
       }
       if (r?.upToDate === false) {
         setStatus(`Update available${r.version ? `: ${r.version}` : ""}`);
-        const { showAppToast } = await import("../../../../renderer/toasts.js");
+        const { showAppToast } = await import("../../../../shared/toasts.js");
         showAppToast({
           title: "Update available",
           body: r.version || "",
@@ -27,7 +27,7 @@ export function UpdatesPanel() {
         return;
       }
       setStatus("Up to date");
-      const { showAppToast } = await import("../../../../renderer/toasts.js");
+      const { showAppToast } = await import("../../../../shared/toasts.js");
       showAppToast({ title: "Up to date", durationMs: 3000 });
     } catch (e) {
       setStatus(e instanceof Error ? e.message : String(e || "check failed"));

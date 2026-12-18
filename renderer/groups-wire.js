@@ -18,7 +18,7 @@ import {
   purgeGroupsFor,
 } from './groups.js';
 import { applyStashedGroupFile } from './group-file-transfer.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 import { sounds } from './audio.js';
 import { openConfirmDialog } from './confirm-dialog.js';
 import { createMessageId } from './message-id.js';

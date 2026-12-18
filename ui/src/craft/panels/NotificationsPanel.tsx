@@ -17,12 +17,10 @@ export function NotificationsPanel({ ctx }: { ctx: CraftPanelCtx }) {
     if (typeof p.toastDurationSec === "number") {
       try {
         const { setDefaultToastDurationMs } = await import(
-          "../../../../renderer/toast-config.js"
+          "../../../../shared/toast-config.js"
         );
         setDefaultToastDurationMs(p.toastDurationSec * 1000);
-      } catch {
-        /* ignore */
-      }
+      } catch {}
     }
     return next;
   }
@@ -48,7 +46,7 @@ export function NotificationsPanel({ ctx }: { ctx: CraftPanelCtx }) {
         onChange={(doNotDisturb) => {
           void patch({ doNotDisturb }).then(async () => {
             try {
-              const { showAppToast } = await import("../../../../renderer/toasts.js");
+              const { showAppToast } = await import("../../../../shared/toasts.js");
               showAppToast({
                 title: doNotDisturb ? "Do Not Disturb on" : "Do Not Disturb off",
                 body: doNotDisturb

@@ -2,7 +2,7 @@
  * Developer section unlock — 7 taps on Settings → About version (Cultiva-style).
  */
 import { t } from './i18n.js';
-import { showAppToast } from './toasts.js';
+import { showAppToast } from '../shared/toasts.js';
 
 export const DEVELOPER_UNLOCK_TAPS = 7;
 export const DEVELOPER_UNLOCK_WINDOW_MS = 2500;

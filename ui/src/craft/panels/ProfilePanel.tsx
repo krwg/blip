@@ -119,7 +119,7 @@ export function ProfilePanel({ ctx }: { ctx: CraftPanelCtx }) {
     try {
       const { openAvatarCropDialog } = await import("../../../../renderer/avatar-crop-dialog.js");
       const { setSelfAvatarCache } = await import("../../../../renderer/avatar.js");
-      const { showAppToast } = await import("../../../../renderer/toasts.js");
+      const { showAppToast } = await import("../../../../shared/toasts.js");
       const dataUrl = await openAvatarCropDialog(file);
       if (!dataUrl) return;
       const r = (await window.blip?.saveAvatar?.(dataUrl)) as
@@ -133,7 +133,7 @@ export function ProfilePanel({ ctx }: { ctx: CraftPanelCtx }) {
       ctx.broadcastCustomAvatar?.();
       showAppToast({ title: "Profile picture saved", durationMs: 3000 });
     } catch (e) {
-      const { showAppToast } = await import("../../../../renderer/toasts.js");
+      const { showAppToast } = await import("../../../../shared/toasts.js");
       showAppToast({
         title: "Could not save picture",
         body: e instanceof Error ? e.message : String(e || ""),
