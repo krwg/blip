@@ -1,5 +1,4 @@
 import { t, setLang, getLang, applyLangChange, onLangChange, applyI18n } from './i18n.js';
-import { createIdGrid } from './grid.js';
 import {
   createChatView,
   getMessages,
