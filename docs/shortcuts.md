@@ -1,4 +1,4 @@
-# Keyboard shortcuts — BLIP 2.5.0 Spark
+# Keyboard shortcuts — BLIP [2.5.0] Spark
 
 | Scope | Keys | Action |
 |-------|------|--------|
