@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BLIP — мессенджер для локальной сети, а не для интернета</title>
   <meta name="description" content="BLIP — десктопный мессенджер без серверов для одной LAN или VPN. Выберите ID от 1 до 64, откройте на двух машинах, и они найдут друг друга. Текст, файлы, голос и видео. Без аккаунтов." />
+  <meta name="theme-color" content="#0a0a0a" />
   <link rel="canonical" href="https://krwg.github.io/blip/ru/" />
   <link rel="alternate" hreflang="en" href="https://krwg.github.io/blip/" />
   <link rel="alternate" hreflang="ru" href="https://krwg.github.io/blip/ru/" />
@@ -15,13 +16,21 @@
   <meta property="og:title" content="BLIP — интернета нет, сеть есть" />
   <meta property="og:description" content="Десктопный мессенджер без серверов для одной LAN или VPN. Выберите ID от 1 до 64 и найдите своих. Без аккаунтов." />
   <meta property="og:image" content="https://krwg.github.io/blip/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="537" />
+  <meta property="og:image:alt" content="BLIP — Интернета нет. Сеть есть." />
   <meta property="og:locale" content="ru_RU" />
+  <meta property="og:locale:alternate" content="en_US" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BLIP — интернета нет, сеть есть" />
+  <meta name="twitter:description" content="Десктопный мессенджер без серверов для одной LAN или VPN. Без аккаунтов." />
+  <meta name="twitter:image" content="https://krwg.github.io/blip/og-image.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0a0a'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%2300ffc8'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%2300ffc8' fill-opacity='.5'/%3E%3C/svg%3E" />
   <script>try{var t=localStorage.getItem("blip_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
   <link rel="stylesheet" href="../assets/style.css" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"BLIP","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","url":"https://krwg.github.io/blip/ru/","downloadUrl":"https://github.com/krwg/blip/releases/latest","description":"Десктопный мессенджер без серверов для одной LAN или VPN. ID от 1 до 64."}
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">К содержимому</a>
@@ -32,6 +41,8 @@
       <nav class="nav" aria-label="Основная навигация">
         <a class="chip" href="#how">Как работает</a>
         <a class="chip" href="#security">Безопасность</a>
+        <a class="chip" href="#faq">FAQ</a>
+        <a class="chip" href="#download">Скачать</a>
         <a class="chip" href="https://github.com/krwg/blip">GitHub</a>
         <a class="chip" href="../" hreflang="en" lang="en">EN</a>
         <button class="chip" id="theme" type="button" aria-label="Светлая тема">&#9728;</button>
@@ -40,21 +51,20 @@
   </header>
 
   <main id="main">
-    <section class="wrap hero" aria-labelledby="h1">
+    <section class="wrap hero" aria-labelledby="h1" id="download">
       <div>
-        <p class="eyebrow">
-          Открытый код · MIT · Spark
-          <span id="ver"></span>
-          <a class="eyebrow-badge" href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue" title="Актуальная Rust beta">
-            <img alt="Rust beta" src="https://img.shields.io/github/v/release/krwg/blip?include_prereleases&amp;filter=*beta*&amp;label=Rust%20beta" height="20" />
-          </a>
-        </p>
+        <p class="eyebrow">Открытый код · MIT <span id="ver"></span></p>
         <h1 id="h1">Интернета нет. Сеть есть.</h1>
-        <p class="sub">BLIP — десктопный мессенджер без серверов для одной LAN или VPN. <b>Выберите число от 1 до 64</b>, откройте на двух машинах — они найдут друг друга. Текст, файлы, голос и видео. Без аккаунтов.</p>
+        <p class="sub">BLIP — десктопный мессенджер без серверов. <b>Выберите число от 1 до 64</b>, откройте BLIP на двух машинах в одной сети или VPN, и они найдут друг друга. Текст, файлы, голос и видео. Без аккаунтов и серверов.</p>
         <div class="cta">
           <a class="btn btn-primary" id="dl" href="https://github.com/krwg/blip/releases/latest">Скачать stable</a>
           <a class="btn" href="https://github.com/krwg/blip">Исходники на GitHub</a>
           <p class="cta-note"><span id="dl-meta"></span> Установщики не подписаны: <a href="#verify">проверьте SHA256SUMS</a> · <a href="https://github.com/krwg/blip/releases/latest">последний релиз</a></p>
+          <div class="os-links" id="os-links" aria-label="Загрузки по платформам">
+            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Windows</a>
+            <a class="chip" href="https://github.com/krwg/blip/releases/latest">macOS</a>
+            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Linux</a>
+          </div>
         </div>
       </div>
 
@@ -65,6 +75,18 @@
         </div>
         <canvas id="grid" width="480" height="480" tabindex="0" role="img" aria-label="Интерактивная демонстрация: сетка 8 на 8 из ID BLIP. Выберите ID кликом или стрелками."></canvas>
         <p class="gridfoot" id="grid-note">Кликните по клетке, чтобы выбрать ID. Участники объявляются по UDP и появляются с пингом.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="hi-t">
+      <div class="wrap">
+        <h2 id="hi-t" hidden>Коротко</h2>
+        <ul class="highlights">
+          <li><b>Без аккаунтов</b><span>Нет регистрации, облака и центрального сервера.</span></li>
+          <li><b>LAN или VPN</b><span>Один сегмент, Hamachi, Radmin, Tailscale — одно обнаружение.</span></li>
+          <li><b>Чат · файлы · звонки</b><span>TCP-mesh и WebRTC для голоса и видео.</span></li>
+          <li><b>ID 1–64</b><span>Число на сетке. Конфликты проверяются по TCP.</span></li>
+        </ul>
       </div>
     </section>
 
@@ -90,7 +112,6 @@
     </section>
 
     <section class="section" id="shots" aria-labelledby="shots-t" hidden>
-      <!-- Уберите атрибут hidden, когда появятся скриншоты (рекомендуется 1600x1000). -->
       <div class="wrap">
         <h2 id="shots-t">Как выглядит</h2>
         <p class="lead">Два скина: CraftUI (пиксельный) и NestUI.</p>
@@ -145,17 +166,16 @@
     <section class="section" id="verify" aria-labelledby="ver-t">
       <div class="wrap">
         <h2 id="ver-t">Установка неподписанных сборок</h2>
-        <p class="lead">Установщики не подписаны у Apple/Microsoft. Windows SmartScreen: <b>Подробнее</b> → <b>Выполнить в любом случае</b>. На macOS при первом запуске ПКМ → <b>Открыть</b>. В каждом релизе рядом с установщиками лежит <code>SHA256SUMS</code> (таблица ниже читается из последнего stable).</p>
+        <p class="lead">Установщики не подписаны у Apple/Microsoft. Windows SmartScreen: <b>Подробнее</b> → <b>Выполнить в любом случае</b>. На macOS при первом запуске ПКМ → <b>Открыть</b>. В каждом релизе рядом с установщиками лежит <code>SHA256SUMS</code> (таблица ниже читается из последнего stable). Клик по хэшу копирует его.</p>
         <div class="tablewrap">
           <table id="sums">
             <thead><tr><th>Файл</th><th>SHA-256</th></tr></thead>
             <tbody><tr><td colspan="2">Суммы подгружаются с GitHub. Если их нет, откройте <a href="https://github.com/krwg/blip/releases/latest">страницу релиза</a> и скачайте <code>SHA256SUMS</code>.</td></tr></tbody>
           </table>
         </div>
-        <pre><code># скачайте установщик и SHA256SUMS с той же страницы релиза
-sha256sum -c SHA256SUMS --ignore-missing
-Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256   # Windows
-shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
+        <pre><code>sha256sum -c SHA256SUMS --ignore-missing
+Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256
+shasum -a 256 BLIP-*-mac-*.dmg
 </code></pre>
         <p class="fine">Хэш со страницы релиза ловит битую загрузку. Он <b>не</b> доказывает, что релиз не подменили при компрометации аккаунта или репозитория. Для происхождения CI-артефактов — <a href="https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds">artifact attestations</a> (<code>actions/attest-build-provenance</code>) и <code>gh attestation verify &lt;файл&gt; --repo krwg/blip</code>, когда attestation приложена.</p>
       </div>
@@ -164,7 +184,7 @@ shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
     <section class="section" aria-labelledby="ch-t">
       <div class="wrap">
         <h2 id="ch-t">Две линии релизов</h2>
-        <p class="lead">Для повседневной работы ставьте <a href="https://github.com/krwg/blip/releases/latest">последний stable</a> (Spark). Rust — открытая бета; версия на бейдже выше.</p>
+        <p class="lead">Для повседневной работы ставьте <a href="https://github.com/krwg/blip/releases/latest">последний stable</a> (Spark). Rust — открытая бета на странице пререлизов.</p>
         <div class="tablewrap">
           <table>
             <thead><tr><th>Линия</th><th>Стек</th><th>Статус</th></tr></thead>
@@ -173,6 +193,35 @@ shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
               <tr><td><b>Beta · Rust</b></td><td>Tauri 2 + Rust</td><td>Mesh на более лёгком рантайме. Пока без групп, BEACON и SteamLAN. <a href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue">Пререлизы</a></td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-t">
+      <div class="wrap">
+        <h2 id="faq-t">FAQ</h2>
+        <p class="lead">Короткие ответы на вопросы, которые возникают первыми.</p>
+        <div class="faq">
+          <details>
+            <summary>Какие порты использует BLIP?</summary>
+            <p>UDP <code>42069</code> для обнаружения и TCP <code>42070</code> для mesh. Откройте оба в файрволе.</p>
+          </details>
+          <details>
+            <summary>Можно ли два окна на одном ПК?</summary>
+            <p>Нет. Оба занимают одни и те же порты. Нужны вторая машина, VM с мостом или VPN между хостами.</p>
+          </details>
+          <details>
+            <summary>Работает ли через интернет?</summary>
+            <p>Только если машины уже в одной сети — обычно через VPN. Релея и NAT traversal нет.</p>
+          </details>
+          <details>
+            <summary>Почему Windows или macOS блокируют установщик?</summary>
+            <p>Сборки не подписаны вендором. Подробнее → Выполнить в любом случае, или ПКМ → Открыть, затем сверьте <code>SHA256SUMS</code>.</p>
+          </details>
+          <details>
+            <summary>Spark или Rust?</summary>
+            <p>Spark (stable) — полный набор функций. Rust — бета-переписывание: легче рантайм, пока меньше возможностей.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -213,6 +262,11 @@ shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
       dl_linux: "Скачать для Linux · {v}",
       dlGeneric: "Скачать stable · {v}",
       dlMeta: "{size} МБ.",
+      osWin: "Windows",
+      osMac: "macOS",
+      osLinux: "Linux",
+      copyHint: "Кликните, чтобы скопировать хэш",
+      copied: "Скопировано",
     };
   </script>
   <script src="../assets/grid.js" defer></script>

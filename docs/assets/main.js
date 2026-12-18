@@ -1,5 +1,3 @@
-/* BLIP landing: theme toggle, OS-aware download button, checksums from SHA256SUMS / GitHub API.
-   Everything degrades to plain links if JS or the API is unavailable. */
 (() => {
   "use strict";
 
@@ -12,7 +10,6 @@
   const root = document.documentElement;
   const fmt = (s, o) => String(s || "").replace(/\{(\w+)\}/g, (_, k) => (o && o[k] != null ? o[k] : ""));
 
-  /* theme */
   const themeBtn = document.getElementById("theme");
   const paintTheme = () => {
     if (!themeBtn) return;
@@ -32,7 +29,6 @@
     paintTheme();
   }
 
-  /* OS detection */
   const detectOS = () => {
     const uaData = navigator.userAgentData && navigator.userAgentData.platform;
     const s = `${uaData || ""} ${navigator.platform || ""} ${navigator.userAgent || ""}`;
@@ -74,6 +70,9 @@
     tbody.textContent = "";
     for (const a of rows) {
       const tr = document.createElement("tr");
+      tr.className = "sum-row";
+      tr.title = T.copyHint || "Click to copy hash";
+      tr.tabIndex = 0;
       const n = document.createElement("td");
       n.className = "mono";
       n.textContent = a.name;
@@ -81,7 +80,38 @@
       h.className = "mono sha";
       h.textContent = a.hash;
       tr.append(n, h);
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(a.hash);
+          h.textContent = T.copied || "Copied";
+          setTimeout(() => {
+            h.textContent = a.hash;
+          }, 1200);
+        } catch (_) {}
+      };
+      tr.addEventListener("click", copy);
+      tr.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          copy();
+        }
+      });
       tbody.append(tr);
+    }
+  };
+
+  const paintOs = (assets, releaseUrl) => {
+    const row = document.getElementById("os-links");
+    if (!row) return;
+    const labels = { win: T.osWin || "Windows", mac: T.osMac || "macOS", linux: T.osLinux || "Linux" };
+    row.textContent = "";
+    for (const os of ["win", "mac", "linux"]) {
+      const a = document.createElement("a");
+      a.className = "chip";
+      const asset = pickAsset(assets, os);
+      a.href = asset ? asset.url : releaseUrl;
+      a.textContent = labels[os];
+      row.append(a);
     }
   };
 
@@ -145,9 +175,8 @@
         }
       }
 
+      paintOs(rel.assets, rel.url);
       paintSums(await loadSums(rel));
     })
-    .catch(() => {
-      /* keep static fallbacks */
-    });
+    .catch(() => {});
 })();

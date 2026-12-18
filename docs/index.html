@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BLIP — a messenger that needs a LAN, not the internet</title>
   <meta name="description" content="BLIP is a serverless desktop messenger for one LAN or VPN. Pick an ID from 1 to 64, open it on two machines, and they find each other. Text, files, voice and video. No accounts, no servers." />
+  <meta name="theme-color" content="#0a0a0a" />
   <link rel="canonical" href="https://krwg.github.io/blip/" />
   <link rel="alternate" hreflang="en" href="https://krwg.github.io/blip/" />
   <link rel="alternate" hreflang="ru" href="https://krwg.github.io/blip/ru/" />
@@ -15,13 +16,21 @@
   <meta property="og:title" content="BLIP — the internet is down, the LAN isn't" />
   <meta property="og:description" content="Serverless desktop messenger for one LAN or VPN. Pick an ID from 1 to 64 and find your peers. No accounts, no servers." />
   <meta property="og:image" content="https://krwg.github.io/blip/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="537" />
+  <meta property="og:image:alt" content="BLIP — The internet is down. The LAN isn't." />
   <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="ru_RU" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BLIP — the internet is down, the LAN isn't" />
+  <meta name="twitter:description" content="Serverless desktop messenger for one LAN or VPN. No accounts, no servers." />
+  <meta name="twitter:image" content="https://krwg.github.io/blip/og-image.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0a0a'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%2300ffc8'/%3E%3Crect x='9' y='9' width='4' height='4' fill='%2300ffc8' fill-opacity='.5'/%3E%3C/svg%3E" />
   <script>try{var t=localStorage.getItem("blip_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);else if(matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
   <link rel="stylesheet" href="assets/style.css" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"BLIP","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","url":"https://krwg.github.io/blip/","downloadUrl":"https://github.com/krwg/blip/releases/latest","description":"Serverless desktop messenger for one LAN or VPN. Pick an ID from 1 to 64."}
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -32,6 +41,8 @@
       <nav class="nav" aria-label="Main">
         <a class="chip" href="#how">How it works</a>
         <a class="chip" href="#security">Security</a>
+        <a class="chip" href="#faq">FAQ</a>
+        <a class="chip" href="#download">Download</a>
         <a class="chip" href="https://github.com/krwg/blip">GitHub</a>
         <a class="chip" href="ru/" hreflang="ru" lang="ru">RU</a>
         <button class="chip" id="theme" type="button" aria-label="Light theme">&#9728;</button>
@@ -40,21 +51,20 @@
   </header>
 
   <main id="main">
-    <section class="wrap hero" aria-labelledby="h1">
+    <section class="wrap hero" aria-labelledby="h1" id="download">
       <div>
-        <p class="eyebrow">
-          Open source · MIT · Spark
-          <span id="ver"></span>
-          <a class="eyebrow-badge" href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue" title="Latest Rust beta">
-            <img alt="Rust beta" src="https://img.shields.io/github/v/release/krwg/blip?include_prereleases&amp;filter=*beta*&amp;label=Rust%20beta" height="20" />
-          </a>
-        </p>
+        <p class="eyebrow">Open source · MIT <span id="ver"></span></p>
         <h1 id="h1">The internet is down. The LAN isn't.</h1>
-        <p class="sub">BLIP is a serverless desktop messenger for one LAN or VPN. <b>Pick a number from 1 to 64</b>, open it on two machines, and they find each other. Text, files, voice and video — no accounts, no servers.</p>
+        <p class="sub">BLIP is a serverless desktop messenger. <b>Pick a number from 1 to 64</b>, open BLIP on two machines on the same network or VPN, and they find each other. Text, files, voice and video, with no accounts and no servers.</p>
         <div class="cta">
           <a class="btn btn-primary" id="dl" href="https://github.com/krwg/blip/releases/latest">Download stable</a>
           <a class="btn" href="https://github.com/krwg/blip">Source on GitHub</a>
           <p class="cta-note"><span id="dl-meta"></span> Installers are unsigned: <a href="#verify">verify SHA256SUMS</a> · <a href="https://github.com/krwg/blip/releases/latest">latest release</a></p>
+          <div class="os-links" id="os-links" aria-label="Downloads by platform">
+            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Windows</a>
+            <a class="chip" href="https://github.com/krwg/blip/releases/latest">macOS</a>
+            <a class="chip" href="https://github.com/krwg/blip/releases/latest">Linux</a>
+          </div>
         </div>
       </div>
 
@@ -65,6 +75,18 @@
         </div>
         <canvas id="grid" width="480" height="480" tabindex="0" role="img" aria-label="Interactive demo: an 8 by 8 grid of BLIP IDs. Click a cell or use the arrow keys to choose your ID."></canvas>
         <p class="gridfoot" id="grid-note">Click a cell to choose your ID. Peers announce over UDP and appear with their ping.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="hi-t">
+      <div class="wrap">
+        <h2 id="hi-t" class="visually-hidden" hidden>At a glance</h2>
+        <ul class="highlights">
+          <li><b>No accounts</b><span>No signup, no cloud tenant, no central server.</span></li>
+          <li><b>LAN or VPN</b><span>Same segment, Hamachi, Radmin, Tailscale — same discovery.</span></li>
+          <li><b>Chat · files · calls</b><span>TCP mesh plus WebRTC voice and video.</span></li>
+          <li><b>IDs 1–64</b><span>Pick a number on the grid. Conflicts checked over TCP.</span></li>
+        </ul>
       </div>
     </section>
 
@@ -90,7 +112,6 @@
     </section>
 
     <section class="section" id="shots" aria-labelledby="shots-t" hidden>
-      <!-- Remove the hidden attribute once the screenshots exist (1600x1000 recommended). -->
       <div class="wrap">
         <h2 id="shots-t">What it looks like</h2>
         <p class="lead">Two skins: CraftUI (pixel) and NestUI.</p>
@@ -145,17 +166,16 @@
     <section class="section" id="verify" aria-labelledby="ver-t">
       <div class="wrap">
         <h2 id="ver-t">Installing unsigned builds</h2>
-        <p class="lead">Installers are not Apple/Microsoft code-signed. Windows SmartScreen may warn: <b>More info</b> → <b>Run anyway</b>. On macOS, right-click → <b>Open</b> on first launch. Each release ships a <code>SHA256SUMS</code> file next to the installers (table below loads from the latest stable).</p>
+        <p class="lead">Installers are not Apple/Microsoft code-signed. Windows SmartScreen may warn: <b>More info</b> → <b>Run anyway</b>. On macOS, right-click → <b>Open</b> on first launch. Each release ships a <code>SHA256SUMS</code> file next to the installers (table below loads from the latest stable). Click a hash to copy it.</p>
         <div class="tablewrap">
           <table id="sums">
             <thead><tr><th>File</th><th>SHA-256</th></tr></thead>
             <tbody><tr><td colspan="2">Checksums load from GitHub. If they do not appear, open the <a href="https://github.com/krwg/blip/releases/latest">release page</a> and download <code>SHA256SUMS</code>.</td></tr></tbody>
           </table>
         </div>
-        <pre><code># download the installer and SHA256SUMS from the same release page
-sha256sum -c SHA256SUMS --ignore-missing
-Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256   # Windows
-shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
+        <pre><code>sha256sum -c SHA256SUMS --ignore-missing
+Get-FileHash .\BLIP-Setup-*.exe -Algorithm SHA256
+shasum -a 256 BLIP-*-mac-*.dmg
 </code></pre>
         <p class="fine">A checksum from the same release page catches a corrupt download. It does <b>not</b> prove the release was not replaced if the GitHub account or repo is compromised. For CI provenance, use <a href="https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds">artifact attestations</a> (<code>actions/attest-build-provenance</code>) and <code>gh attestation verify &lt;file&gt; --repo krwg/blip</code> when an attestation is attached.</p>
       </div>
@@ -164,7 +184,7 @@ shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
     <section class="section" aria-labelledby="ch-t">
       <div class="wrap">
         <h2 id="ch-t">Two release lines</h2>
-        <p class="lead">Day-to-day: install <a href="https://github.com/krwg/blip/releases/latest">the latest stable</a> (Spark). Rust is an open beta — version on the badge above.</p>
+        <p class="lead">Day-to-day: install <a href="https://github.com/krwg/blip/releases/latest">the latest stable</a> (Spark). Rust is an open beta on the pre-releases page.</p>
         <div class="tablewrap">
           <table>
             <thead><tr><th>Line</th><th>Stack</th><th>Status</th></tr></thead>
@@ -173,6 +193,35 @@ shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
               <tr><td><b>Beta · Rust</b></td><td>Tauri 2 + Rust</td><td>Mesh rewrite on a lighter runtime. No groups, BEACON or SteamLAN yet. <a href="https://github.com/krwg/blip/releases?q=prerelease%3Atrue">Pre-releases</a></td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-t">
+      <div class="wrap">
+        <h2 id="faq-t">FAQ</h2>
+        <p class="lead">Short answers to the questions people hit first.</p>
+        <div class="faq">
+          <details>
+            <summary>Which ports does BLIP use?</summary>
+            <p>UDP <code>42069</code> for discovery and TCP <code>42070</code> for the mesh. Allow both in the firewall.</p>
+          </details>
+          <details>
+            <summary>Can two windows run on one PC?</summary>
+            <p>No. Both bind the same ports. Use a second machine, a bridged VM, or a VPN between hosts.</p>
+          </details>
+          <details>
+            <summary>Does it work over the internet?</summary>
+            <p>Only if the machines already share a network path — typically a VPN. There is no relay and no NAT traversal built in.</p>
+          </details>
+          <details>
+            <summary>Why does Windows or macOS block the installer?</summary>
+            <p>Builds are not vendor code-signed. Use More info → Run anyway, or right-click → Open, then check <code>SHA256SUMS</code>.</p>
+          </details>
+          <details>
+            <summary>Spark or Rust?</summary>
+            <p>Spark (stable) has the full feature set. Rust is a beta rewrite: lighter runtime, fewer features for now.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -213,6 +262,11 @@ shasum -a 256 BLIP-*-mac-*.dmg                      # macOS
       dl_linux: "Download for Linux · {v}",
       dlGeneric: "Download stable · {v}",
       dlMeta: "{size} MB.",
+      osWin: "Windows",
+      osMac: "macOS",
+      osLinux: "Linux",
+      copyHint: "Click to copy hash",
+      copied: "Copied",
     };
   </script>
   <script src="assets/grid.js" defer></script>

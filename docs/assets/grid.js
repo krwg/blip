@@ -1,6 +1,3 @@
-/* BLIP landing: interactive 8x8 grid.
-   Click a cell to pick your ID. Peers appear as the discovery pulse reaches them.
-   The "Internet" toggle changes nothing on the grid, which is the point. */
 (() => {
   "use strict";
 
@@ -27,13 +24,13 @@
 
   let me = 27;
   let online = true;
-  let peers = []; // {id, at, lat}
-  let packets = []; // {id, t0, rev}
+  let peers = [];
+  let packets = [];
   let startT = performance.now();
   let nextPacketAt = 900;
   let size = 0;
   let dpr = 1;
-  let flash = null; // {id, until}
+  let flash = null;
   let noteTimer = 0;
   let lastCount = -1;
   let raf = 0;
@@ -128,7 +125,6 @@
     const occupied = new Set(vis.map((p) => p.id));
     occupied.add(me);
 
-    // empty cells
     ctx.strokeStyle = line;
     ctx.lineWidth = 1;
     for (let id = 1; id <= TOTAL; id++) {
@@ -137,7 +133,6 @@
       ctx.strokeRect(Math.round(c.x - cell / 2) + 0.5, Math.round(c.y - cell / 2) + 0.5, Math.round(cell) - 1, Math.round(cell) - 1);
     }
 
-    // links
     const c0 = center(me);
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1;
@@ -156,7 +151,6 @@
     const showMs = cell > 34;
     const pulseIdx = Math.floor(el / PULSE_EVERY);
 
-    // peer cells
     for (const p of vis) {
       const c = center(p.id);
       const x = c.x - cell / 2;
@@ -186,7 +180,6 @@
       ctx.globalAlpha = 1;
     }
 
-    // me
     {
       const x = c0.x - cell / 2;
       const y = c0.y - cell / 2;
@@ -199,7 +192,6 @@
       ctx.fillText(String(me), c0.x, c0.y);
     }
 
-    // flash on taken id
     if (flash && performance.now() < flash.until) {
       const c = center(flash.id);
       ctx.strokeStyle = danger;
@@ -210,7 +202,7 @@
     }
 
     if (!reduce) {
-      // packets
+
       if (el >= nextPacketAt && vis.length) {
         const p = vis[Math.floor(Math.random() * vis.length)];
         packets.push({ id: p.id, t0: el, rev: Math.random() < 0.5 });
@@ -226,7 +218,6 @@
         ctx.fillRect(c0.x + (c.x - c0.x) * u - s / 2, c0.y + (c.y - c0.y) * u - s / 2, s, s);
       }
 
-      // discovery / heartbeat ring
       const age = el - pulseIdx * PULSE_EVERY;
       if (age < PULSE_LIFE) {
         const k = age / PULSE_LIFE;
@@ -340,3 +331,4 @@
   resize();
   start();
 })();
+
